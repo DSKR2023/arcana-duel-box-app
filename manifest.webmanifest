@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "ARCANA DUEL BOX",
+  "short_name": "ARCANA DUEL",
+  "description": "魔導・機械・戦術を巡る、2人対戦ミニゲーム集(NPC戦・P2Pオンライン対戦)",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

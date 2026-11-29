@@ -1,0 +1,15 @@
+{
+  "name": "arcana-duel-box",
+  "productName": "ARCANA DUEL BOX",
+  "version": "0.0.1",
+  "description": "ARCANA DUEL BOX - 2-player mini game collection (local app)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . ArcanaDuelBox --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "@electron/packager": "^18.3.5"
+  }
+}

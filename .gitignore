@@ -1,0 +1,13 @@
+# build output and tools' working folders
+dist/
+build_tmp/
+node_modules/
+.browser_profile*/
+# big original art (kept on this PC only; the game uses the small files in assets/)
+original_images/
+# generated: rebuild with make_single_html.bat
+ArcanaDuelBox_single.html
+# editor / OS
+.vscode/
+Thumbs.db
+.DS_Store

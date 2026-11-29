@@ -1,0 +1,28 @@
+// character images (one file per pose). Edit a path here to swap an image.
+window.ADB.IMG={
+ "chrono_lose": "assets/chrono_lose.webp",
+ "chrono_normal": "assets/chrono_normal.webp",
+ "chrono_panic": "assets/chrono_panic.webp",
+ "chrono_skill": "assets/chrono_skill.webp",
+ "chrono_win": "assets/chrono_win.webp",
+ "gear_lose": "assets/gear_lose.webp",
+ "gear_normal": "assets/gear_normal.webp",
+ "gear_panic": "assets/gear_panic.webp",
+ "gear_skill": "assets/gear_skill.webp",
+ "gear_win": "assets/gear_win.webp",
+ "lumi_cheer": "assets/lumi_cheer.webp",
+ "lumi_explain": "assets/lumi_explain.webp",
+ "lumi_joy": "assets/lumi_joy.webp",
+ "lumi_normal": "assets/lumi_normal.webp",
+ "lumi_worry": "assets/lumi_worry.webp",
+ "nox_lose": "assets/nox_lose.webp",
+ "nox_normal": "assets/nox_normal.webp",
+ "nox_panic": "assets/nox_panic.webp",
+ "nox_skill": "assets/nox_skill.webp",
+ "nox_win": "assets/nox_win.webp",
+ "sion_lose": "assets/sion_lose.webp",
+ "sion_normal": "assets/sion_normal.webp",
+ "sion_panic": "assets/sion_panic.webp",
+ "sion_skill": "assets/sion_skill.webp",
+ "sion_win": "assets/sion_win.webp"
+};
