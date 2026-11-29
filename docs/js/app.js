@@ -55,6 +55,7 @@ SCREENS.settings=()=>{const inp=h('input',{type:'text',maxlength:'20',value:myNa
   const sl=(k,val)=>h('input',{type:'range',min:'0',max:'1',step:'0.05',value:String(val),'aria-label':k==='bgm'?'BGMの音量':'効果音の音量',style:{width:'100%'},oninput:e=>{ADB.snd.setVol(k,+e.target.value);},onchange:()=>{if(k==='se')ADB.snd.play('place');}});
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>go('title')),h('h2',null,'設定')),
     h('div',{class:'card col'},h('div',{class:'field'},h('label',null,'プレイヤー表示名(この端末に保存)'),inp),
+      ADB.seg('石の動く速さ(ルーン・ハーベスト)',[{v:1.6,t:'ゆっくり'},{v:1,t:'ふつう'},{v:0.6,t:'はやい'}],+store.get('animSpeed',1),v=>{store.set('animSpeed',v);render();},true),
       h('div',{class:'field'},h('label',null,'BGMの音量'),sl('bgm',ADB.snd.vb)),h('div',{class:'field'},h('label',null,'効果音(SE)の音量'),sl('se',ADB.snd.vs)),
       h('div',{class:'row'},h('button',{class:'btn sm',onclick:()=>{ADB.snd.play('place');ADB.snd.play('flip',0,.15);ADB.snd.play('connect',2,.45);}},'効果音を試す'),h('span',{class:'mut'},'音はこの端末だけに保存されます。画面右上の🔊でもオン/オフできます。')),
       h('button',{class:'btn pri',onclick:()=>{const n=cleanName(inp.value);if(!n){ADB.toast('表示名を入力してください');return;}store.set('name',n);ADB.snd.play('place');ADB.toast('保存しました');}},'表示名を保存')),installCard());};
@@ -98,13 +99,13 @@ SCREENS.credits=()=>{const sec=(t,items)=>h('div',{class:'cr-sec'},h('div',{clas
       sec('制作者',['千野羅樹夢']),sec('使用AI',['Claude AI(コード生成)','GEMINI(企画相談)','Chat GPT(画像生成)']),sec('テストプレイヤー',['射矢　カルマ'])),
     h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',onclick:()=>{ADB.snd.play('click');go('title');}},'タイトルに戻る')));};
 SCREENS.howto=()=>{let tab='rune';const body=h('div');const TXT={
-  rune:['魔石を反時計回りに1個ずつ配り、自分のゴールに蓄えるゲームです。','・自陣の空でない穴を選び、石を配ります。相手ゴールは飛ばします。最後がゴールなら再行動。','・最後が自陣の空穴で、対面に石があれば、両方回収。','・白1点/黒2点(自陣で止まると1個を対面へ)/赤3点(相手穴で止まるとその穴を消去)/青1点(ゴールに入る時、既存石を1個複製)。','・ゴールに石が入るたびマナ+1(最大5)。マナ5でスキル。',
-  '・【ミラーボーナス】最後の石が自陣の穴に止まり、その対面(上下)の穴と石数が同じ(2個以上)だと、上下2つの穴の点数の合計がボーナスとして得点に加算されます(石は盤上に残ります)。ボーナスはゴールの石ではないのでマナにはならず、スキルには使えません。ルール設定でOFFにもできます。','・どちらかの穴がすべて空になったら終局。盤上に残った石は回収せず、得点に数えません(ゴール内の石だけで勝敗を決めます)。'],
+  rune:['マンカラ型のゲームです。魔石を反時計回りに1個ずつ配り、自分のゴールに蓄えます。','・自陣の空でない穴を選ぶと、その穴の石を右隣から1個ずつ配ります。穴の中では「先に入った石から先に出て」、いちばん新しい石がいちばん遠くに着きます。相手ゴールは飛ばします。','・最後の1個が自分のゴールに入ると、もう一度動かせます(再行動)。','・捕獲:最後の1個が自陣の「空だった穴」に止まり、対面に石があれば、その1個と対面の石を全部ゴールに回収します(1個だけ配る手でも起きる、強い手です)。','・白1点/黒2点(最後の1個が自陣で止まると、その黒石は対面へ)/赤3点(最後の1個が相手の穴で止まると爆発して、その穴を空にする)/青1点(ゴールに入る時、既存石を1個複製)。黒も白と同じ順番で配られます。','・ゴールに石が入るたびマナ+1(最大5)。マナ5でスキル。',
+  '・【ミラーボーナス】最後の石が自陣の穴に止まり、その対面(上下)の穴と石数が同じ(2個以上)だと、上下2つの穴の点数の合計がボーナスとして得点に加算されます(石は盤上に残ります)。ボーナスはゴールの石ではないのでマナにはならず、スキルには使えません。ルール設定でOFFにもできます。','・どちらかの穴がすべて空になったら終局。盤上に残った石は回収せず、得点に数えません(ゴール内の石とボーナスだけで勝敗を決めます)。'],
   eclipse:['相手の石を挟んで自色に反転させる、リバーシ系の盤面ゲームです。','・空きマスに置き、8方向で相手石を挟める場所だけ置けます。置けなければパス。','・特殊コマは各1個:爆弾(3手後に隣接石を反転)/アンカー(反転されない)/ゴースト(相手石に上書き、次の自手番で消える)。','・石数が多い方が勝ち。壁・空きマスは数えません。'],
   fallen:['落下する導線タイルを積み、左右の端子をつなぐと消去・攻撃になる対戦パズルです(リアルタイム180秒)。','・左端子〜右端子まで連結した導線は枝分かれ分も含めて消え、重力で落ちて連鎖します。','・消したセル数に応じて相手に邪魔ブロック(障害石)を送ります。','・通電5セルごとにマナ+1。マナ5でスキル。出現できなくなったら負けです。'],
   astral:['寿命つきの○×で、規定数を縦横斜めに並べるゲームです。','・通常記号は各自「盤面の一辺」個まで。超えると最古が消滅予定になり、次の自手番に消えます。','・特殊記号は各1回:鍵(固定)/矢印(隣を押す)/幻影(相手の記号を消して置く)/罠(秘密の封印)。','・スキルは1回/ゲーム。クロノ・ノクス・ギアは通常の手の前に、シオンは手の代わりに使います。']};
   const draw=()=>{body.replaceChildren(h('div',{class:'row'},ADB.GAME_IDS.map(g=>h('button',{class:'btn sm'+(tab===g?' on':''),onclick:()=>{tab=g;draw();}},ADB.GAMES[g].name))),
-    h('div',{class:'card col',style:{marginTop:'8px'}},TXT[tab].map(t=>h('div',null,t)),
+    h('div',{class:'card col',style:{marginTop:'8px'}},TXT[tab].map(t=>h('div',null,t)),tab==='rune'?h('button',{class:'btn sm',style:{alignSelf:'flex-start'},onclick:()=>ADB.ui.rune.guide()},'ⓘ 石とルールの説明を開く'):null,
       h('div',{class:'mut'},'固有スキル:'),ADB.CHAR_IDS.map(c=>h('div',null,h('span',{class:'dot',style:{background:ADB.CHARS[c].color}}),`${ADB.CHARS[c].name}「${ADB.CHARS[c].skills[tab][0]}」${ADB.CHARS[c].skills[tab][1]}`))));};
   draw();
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>go('title')),h('h2',null,'遊び方')),
@@ -118,19 +119,19 @@ function startMode(m){app.mode=m;app.role=null;if(m==='online'){closeNet();app.r
 SCREENS.mode=()=>{const pick=(m)=>{ADB.snd.play('click');startMode(m);};
   const mc=(t,d,m)=>h('div',{class:'card modecard',role:'button',tabindex:'0',onclick:()=>pick(m),onkeydown:e=>{if(e.key==='Enter')pick(m);}},h('h3',null,t),h('div',{class:'mut'},d));
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>go('title')),h('h2',null,'どのモードで遊ぶか')),
-    h('div',{class:'cards'},mc('NPCとの勝負','1人でCPUと対戦(ネット接続不要)','npc'),mc('ほかのプレイヤーと勝負','オンライン1対1(P2P直接通信)','online'),mc('自分で操作','同じ端末で両側を操作(練習・検証)','local')));};
+    h('div',{class:'cards'},mc('NPCとの勝負','1人でCPUと対戦(ネット接続不要)','npc'),mc('ほかのプレイヤーと勝負','オンライン1対1(P2P直接通信)','online'),mc('ローカル','1台で両側を操作(ひとり二役・練習用)','local')));};
 function statLine(gid){const st=app.room.stats[gid];const p=app.room.players;return `${st.w[0]}勝 ${st.w[1]}敗 ${st.d}分`;}
 SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='guest',connected=online?app.netState==='connected':true;
   const can=!guest&&connected;
-  const prev={rune:()=>h('div',{class:'row',style:{gap:'2px',flexWrap:'nowrap'}},[...'wkru'].map(t=>{const g=ADB.gem(t);g.style.width='40px';return g;})),
+  const prev={rune:()=>h('div',{class:'row',style:{gap:'2px',flexWrap:'nowrap'}},[...'wkru'].map(t=>{const g=ADB.gem(t);g.style.width='40px';g.style.position='static';return g;})),
     eclipse:()=>h('div',{style:{fontSize:'22px'}},'● ○ ●'),fallen:()=>h('div',{style:{fontSize:'22px',color:'#3fd6c2'}},'━┓┏━'),astral:()=>h('div',{style:{fontSize:'26px'}},h('span',{style:{color:'var(--p0)'}},'○'),h('span',{style:{color:'var(--p1)'}},'×'),h('span',{style:{color:'var(--p0)'}},'○'))};
   const total=ADB.GAME_IDS.reduce((a,g)=>[a[0]+r.stats[g].w[0],a[1]+r.stats[g].w[1],a[2]+r.stats[g].d],[0,0,0]);
-  return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>{closeNet();go('mode');}),h('h2',null,'ミニゲームを選択'),h('span',{class:'mut'},{npc:'NPCとの勝負',online:'ほかのプレイヤーと勝負',local:'自分で操作'}[app.mode])),
+  return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>{closeNet();go('mode');}),h('h2',null,'ミニゲームを選択'),h('span',{class:'mut'},{npc:'NPCとの勝負',online:'ほかのプレイヤーと勝負',local:'ローカル'}[app.mode])),
     online&&!connected?h('div',{class:'banner'},'右下の「対戦相手を接続」から、ホスト/参加を選んで接続してください。'):null,
     guest&&connected?h('div',{class:'banner'},'ホストがミニゲームを選びます。しばらくお待ちください。'):null,
     app.mode==='npc'?h('div',{class:'row'},lvButton()):null,
     h('div',{class:'cards'},ADB.GAME_IDS.map(g=>h('div',{class:'card gamecard'},h('h3',null,ADB.GAMES[g].name),h('div',{class:'mut'},ADB.GAMES[g].desc),h('div',{class:'pv'},prev[g]()),
-      h('div',{class:'mut'},'戦績:'+statLine(g)),h('button',{class:'btn pri',disabled:!can,onclick:()=>hostSetGame(g)},'選択')))),
+      h('div',{class:'mut'},'戦績:'+statLine(g)),h('button',{class:'btn pri',disabled:!can,onclick:()=>hostSetGame(g)},'選択する')))),
     h('div',{class:'card row'},h('div',{class:'grow'},h('b',null,'種目選択'),h('div',{class:'mut'},'手動:上の4種から選択 / ランダム:4種から等確率で抽選(各1/4)')),
       h('button',{class:'btn',disabled:!can,onclick:()=>startRoulette()},'🎰 ランダム抽選')),
     h('div',{class:'card'},h('b',null,'通算戦績'),h('div',{class:'mut'},`${r.players[0].name} ${total[0]}勝 / ${r.players[1].name} ${total[1]}勝 / 引き分け ${total[2]}`),
@@ -158,7 +159,7 @@ SCREENS.setup=()=>{const r=app.room,g=r.gameId,online=isOnline(),guest=online&&a
     h('div',{class:'cards',style:{gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))'}},
       h('div',{class:'card'},h('h3',null,'ゲーム設定'+(ed?'(ホスト)':'(閲覧のみ)')),rules,boSel,diffSel),
       h('div',{class:'col'},seatCard(0),seatCard(1))),
-    h('div',{class:'row',style:{justifyContent:'center'}},
+    h('div',{class:'row sticky-actions',style:{justifyContent:'center'}},
       online?h('button',{class:'btn'+(r.players[me].ready?' on':''),disabled:!connected,onclick:()=>setReady(!r.players[me].ready)},r.players[me].ready?'READY解除':'確定・READY'):null,
       !guest?h('button',{class:'btn pri',disabled:!startOk,onclick:()=>startSeries()},online?'スタート':'対戦開始'):null),
     h('div',{style:{height:'90px'}}));};
@@ -171,7 +172,7 @@ function startSeries(){const r=app.room;r.series={wins:[0,0],draws:0,played:0,fi
 function startGame(){const r=app.room,g=r.gameId,mod=MODS[g];r.phase='play';r.result=null;r.gameNo=r.series.played+1;
   const seed=(Math.random()*2147483647)|0;const first=r.series.first^(r.series.played%2);
   const chars=[r.players[0].char,r.players[1].char];const rules=ADB.clone(r.rules);
-  teardownPlay();app.skillFlash=[0,0];app.coverFor=-1;
+  teardownPlay();app.skillFlash=[0,0];app.coverFor=-1;if(ADB.ui.rune.reset)ADB.ui.rune.reset();
   if(g==='fallen'){const mode=app.mode;const st=mod.init(rules,seed,first,chars,mode==='local'?'turn':'rt');
     app.fcInit={seed,first};
     if(isOnline())app.net.send({t:'start',room:r,seed,first});
@@ -180,15 +181,16 @@ function startGame(){const r=app.room,g=r.gameId,mod=MODS[g];r.phase='play';r.re
   app.match={mod,s,clocks:[ADB.TIME.bank,ADB.TIME.bank],turnAt:now,startAt:now,npcT:null,ev:[],seed,first};app.hist=[{seat:-1,desc:'対戦開始',s,ev:[]}];
   app.screen='play';if(isOnline()){sendState([]);app.net.send({t:'start',room:r,seed,first});sendState([]);}
   render();scheduleNpc();}
-function teardownPlay(){if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);app.match=null;if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}}
+function teardownPlay(){hideGameEnd();ADB.anim.stop();if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);app.match=null;if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}}
 // ---------- turn-based match ----------
 function viewFor(s,seat){return s.g==='astral'?ADB.astral.view(s,seat):s;}
 function sendState(ev,desc,seat){const m=app.match;if(!isOnline()||app.role!=='host'||!m)return;app.net.send({t:'state',s:viewFor(m.s,1),clocks:m.clocks,ev:ev||[],over:m.s.over,desc:desc||'',seat:seat==null?-1:seat});}
 function settle(){const m=app.match;const now=Date.now();if(!m.s.over)m.clocks[m.s.turn]-=now-m.turnAt;m.turnAt=now;}
-function noteEvents(ev){const g=app.room&&app.room.gameId,N=app.match&&app.match.s&&app.match.s.N;let di=0,fi=0;
+function noteEvents(ev){const g=app.room&&app.room.gameId,N=app.match&&app.match.s&&app.match.s.N;let di=0,fi=0;const sowAnim=(ev||[]).some(e=>e.e==='sow');
   for(const e of ev||[]){const S=ADB.snd;
     if(e.e==='skill'){app.skillFlash[e.seat]=Date.now();S.play('skill');showSkillCutin(e.seat);continue;}
     if(g==='rune'){
+      if(sowAnim)continue;   // played by the animation (js/anim.js)
       if(e.e==='drop'){if(e.c===N||e.c===2*N+1)S.play('goal',0,di*.075);else S.play('drop',di,di*.075);di++;}
       else if(e.e==='extra')S.play('extra',0,di*.075+.1);else if(e.e==='capture')S.play('capture',0,di*.075+.1);
       else if(e.e==='heavy')S.play('heavy',0,di*.075+.05);else if(e.e==='bomb')S.play('boom',0,di*.075+.05);else if(e.e==='sion')S.play('swap');
@@ -201,16 +203,20 @@ function noteEvents(ev){const g=app.room&&app.room.gameId,N=app.match&&app.match
       if(e.e==='place')S.play(e.sp?'special':'place',{hi:e.seat===1});else if(e.e==='push'||e.e==='slide')S.play('slide',0,e.e==='push'?.1:0);
       else if(e.e==='swap')S.play('swap');else if(e.e==='phantom')S.play('phantom');else if(e.e==='trap')S.play('trap');else if(e.e==='settrap')S.play('trapset');
       else if(e.e==='vanish')S.play('vanish');else if(e.e==='schedule')S.play('warn');else if(e.e==='lock')S.play('fieldlock');else if(e.e==='pass')S.play('pass');}}}
+// "あなた" for my own seat, the player's name for the other one (used in short messages)
+function whoIs(sd){const p=app.room&&app.room.players[sd];if(!p)return '';const me=isOnline()?seatMe():(app.mode==='local'?-1:0);return sd===me?'あなた':p.name;}
 function submitAuth(seat,a){const m=app.match;if(!m||m.s.over||m.s.turn!==seat)return{err:'turn'};settle();
-  const prevS=m.s;const r=m.mod.apply(m.s,a);if(r.err){return r;}
+  const prevS=m.s;const r=(m.s.g==='rune'?ADB.rune.applyT:m.mod.apply)(m.s,a);if(r.err){return r;}
   let desc='';try{desc=ADB.replay.describe(m.s.g,prevS,a,r,seat);}catch(e){console.warn(e);}
   if(m.s.g==='rune'&&r.s.mana[seat]>=5&&prevS.mana[seat]<5)ADB.snd.play('mana',0,.35);
   m.s=r.s;app.hist.push({seat,desc,s:r.s,ev:r.ev});if(r.confirmed)m.clocks[seat]=Math.min(ADB.TIME.cap,m.clocks[seat]+ADB.TIME.add);
   m.turnAt=Date.now();noteEvents(r.ev);
   sendState(r.ev,desc,seat);
-  if(m.s.over){finishTurnGame(m.s.winner,'normal');return r;}
-  render();scheduleNpc();return r;}
-function submitUI(a){const m=app.match;if(!m)return;
+  const after=()=>{if(app.match!==m)return;if(m.s.over){finishTurnGame(m.s.winner,'normal');return;}render();scheduleNpc();};
+  // rune: the stones move one at a time (input is locked and the clocks wait until it ends); everything after the move waits for it
+  if(m.s.g==='rune'&&ADB.anim.play({ev:r.ev,final:m.s,N:m.s.N,who:whoIs,render:()=>render(),done:after}))return r;
+  after();return r;}
+function submitUI(a){const m=app.match;if(!m||ADB.anim.active())return;
   if(!isAuth()){app.net.send({t:'act',a});return;}
   const seat=app.room.players[m.s.turn].ctl==='local'||app.mode==='local'?m.s.turn:seatMe();
   if(m.s.turn!==seat)return;
@@ -224,6 +230,7 @@ function finishTurnGame(w,reason){const m=app.match;settle();const wasOver=m.s.o
     app.hist.push({seat:-1,desc:d,s:ADB.clone(m.s),ev:[]});sendState([],d,-1);}const sc=m.s.g==='rune'?[ADB.rune.score(m.s,0),ADB.rune.score(m.s,1)]:m.s.g==='eclipse'?ADB.eclipse.counts(m.s):null;
   endGame({winner:w,reason,scores:sc,detail:null,ms:Date.now()-m.startAt});}
 function matchTick(){const m=app.match;if(!m||m.s.over||app.screen!=='play')return;
+  if(ADB.anim.active()){m.turnAt=Date.now();updatePortraits();return;}   // the stones are moving: nobody's clock runs
   {const t=m.s.turn,ms=m.clocks[t]-(Date.now()-m.turnAt),human=app.room.players[t].ctl!=='npc'&&(!isOnline()||t===seatMe());const sec=Math.ceil(ms/1000);if(human&&ms>0&&ms<=10000&&m._ls!==sec){m._ls=sec;ADB.snd.play('warn');}}
   if(isAuth()){settle();const t=m.s.turn;if(m.clocks[t]<=0){m.s=m.mod.forfeit(m.s,t);finishTurnGame(m.s.winner,'time');return;}
     if(Date.now()-m.startAt>=ADB.TIME.eventMax){finishTurnGame(m.mod.byTime(m.s),'timeup');return;}}
@@ -238,8 +245,15 @@ function endGame(res){const r=app.room;if(r.phase==='result')return;const g=r.ga
   r.result={...res,final,seriesWinner:sw,wins:s.wins.slice(),draws:s.draws,played:s.played,bo:r.bo};
   r.phase='result';if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);
   const fin=app.fc?app.fc.getState():null;if(fin)r.finalFc=fin.g?{b:fin.b.map(b=>({sent:b.sent,cleared:b.cleared}))}:null;
-  ADB.snd.play(res.winner===-1?'click':(app.mode==='local'?'win':(res.winner===seatMe()?'win':'lose')));
-  setTimeout(()=>{if(app.room!==r)return;app.screen='result';if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}pushRoom();},app.fc?1200:700);}
+  // end-of-game timeline (counted from the moment the last move has finished moving): +2s "ゲーム終了!" banner, +4s result screen
+  const quick=res.reason==='disconnect'||res.reason==='error';
+  const tOver=quick?0:2000,tRes=quick?700:4000;
+  const jingle=()=>ADB.snd.play(res.winner===-1?'click':(app.mode==='local'?'win':(res.winner===seatMe()?'win':'lose')));
+  if(!quick&&isOnline()&&app.role==='host'&&app.net)app.net.send({t:'gend',d:tOver});   // the guest shows the same banner
+  if(quick)jingle();else setTimeout(()=>{if(app.room===r){showGameEnd();jingle();}},tOver);
+  setTimeout(()=>{if(app.room!==r)return;hideGameEnd();app.screen='result';if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}pushRoom();},tRes);}
+function showGameEnd(){hideGameEnd();const d=h('div',{class:'gameend',role:'status'},h('span',null,'ゲーム終了!'));document.body.append(d);setTimeout(()=>d.remove(),5000);}
+function hideGameEnd(){document.querySelectorAll('.gameend').forEach(e=>e.remove());}
 SCREENS.result=()=>{const r=app.room,res=r.result;if(!res)return h('div',null,'...');const online=isOnline(),guest=online&&app.role==='guest',me=seatMe();
   const lab=s=>res.winner===-1?'DRAW':res.winner===s?'WIN':'LOSE';
   const col=s=>h('div',{class:'col',style:{alignItems:'center'}},ADB.portrait(r.players[s].char,res.winner===-1?'normal':res.winner===s?'win':'lose'),
@@ -276,7 +290,7 @@ function plate(seat,s){const r=app.room,p=r.players[seat];const ui=ADB.ui[r.game
   const m=app.match;const clk=r.gameId==='fallen'?null:h('div',{class:'clock','data-clock':seat},ADB.fmt(m?m.clocks[seat]:0));
   return h('div',{class:'side '+(seat?'sideR':'sideL')},(()=>{const im=ADB.portrait(p.char,pstate(seat));im.dataset.pseat=seat;return im;})(),
     h('div',{class:'plate'+(turn?' turn':''),'data-plate':seat},h('div',{class:'nm'},p.name),h('div',{class:'cn'},`${ADB.CHARS[p.char].name} / P${seat+1}${p.ctl==='npc'?' / CPU Lv.'+r.level:''}`),
-      clk,hud.lines.map(l=>h('div',{class:'cn'},l)),hud.mana!=null?h('div',{class:'mana'+(hud.mana>=5?' full':''),'aria-label':`マナ${hud.mana}/5`},[0,1,2,3,4].map(i=>h('i',{class:i<hud.mana?'on':''}))):null));}
+      clk,hud.lines.map(l=>h('div',{class:'cn'},l)),hud.mana!=null?h('div',{class:'mana'+(hud.mana>=5?' full':''),'aria-label':`マナ${hud.mana}/5`},h('span',{class:'ml'},'マナ'),[0,1,2,3,4].map(i=>h('i',{class:i<hud.mana?'on':''}))):null));}
 function mountFC(st,authority){const r=app.room;const mode=app.mode;const me=seatMe();
   const cx={mode,state:st,auth:authority,seatMe:me,rules:ADB.clone(r.rules),seed:app.fcInit.seed,first:app.fcInit.first,chars:[r.players[0].char,r.players[1].char],diff:r.level,names:[r.players[0].name,r.players[1].name],
     send:isOnline()?(m=>app.net.send(m)):null,
@@ -295,13 +309,19 @@ SCREENS.play=()=>{const r=app.room,g=r.gameId,m=app.match;let s=null,board;
     return h('div',{class:'play fcplay'},plate(0,st),wrap,plate(1,st));}
   if(!m)return h('div',{class:'center mut'},h('div',{class:'lumi',style:{justifyContent:'center'}},ADB.portrait('lumi','explain')),'ホストの開始を待っています...');
   s=m.s;const vs=isOnline()?seatMe():0;
-  const A=s.over?-1:(isOnline()?(s.turn===vs?vs:-1):(app.room.players[s.turn].ctl==='npc'?-1:s.turn));
+  const an=ADB.anim.active();const sv=(an&&ADB.anim.view())||s;   // while the stones move, draw the animation frame
+  const A=(s.over||an)?-1:(isOnline()?(s.turn===vs?vs:-1):(app.room.players[s.turn].ctl==='npc'?-1:s.turn));
   // hot-seat privacy cover for astral traps
-  const ctx={s,vs,act:A,submit:submitUI,refresh:()=>render(),players:r.players};
+  const ctx={s:sv,vs,act:A,submit:submitUI,refresh:()=>render(),players:r.players,fx:an?ADB.anim.fx():null};
   const out=ADB.ui[g].render(ctx);
-  const turnName=s.over?'終了':(r.players[s.turn].name+' の番');
-  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'},turnName));
-  const el=h('div',{class:'play'+(g==='rune'?' wide':'')},plate(0,s),h('div',{class:'center-col'},top,out.el,out.ctl,h('div',{class:'logline'},A<0&&!s.over?(isOnline()?'相手の手番です':'NPCが考えています…'):'')),plate(1,s));
+  let turnName,turnCls='';
+  if(s.over&&!an)turnName='ゲーム終了';
+  else if(an)turnName='石を配っています…';
+  else if(g==='rune'&&A>=0){const vertL=window.innerWidth<761&&s.N>=8;const row=A===vs?(vertL?'右の列':'下の段'):(vertL?'左の列':'上の段');turnName=(whoIs(A)==='あなた'?'あなたの番':r.players[A].name+' の番')+`:${row}の光っている穴をタップ`;turnCls=' mine';}
+  else{turnName=r.players[s.turn].name+' の番'+(g==='rune'&&!s.over?'…':'');if(g==='rune'&&!s.over)turnCls=' theirs';}
+  const lastMove=(()=>{const hh=app.hist[app.hist.length-1];if(g!=='rune'||an||!hh||hh.seat<0||!r.players[hh.seat])return null;return `直前の手 — ${r.players[hh.seat].name}:${hh.desc}`;})();
+  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName));
+  const el=h('div',{class:'play'+(g==='rune'?' wide':'')},plate(0,sv),h('div',{class:'center-col'},top,out.el,out.ctl,h('div',{class:'logline'},an?'画面をタップすると、動きを飛ばせます':A<0&&!s.over?(isOnline()?'相手の手番です':'NPCが考えています…'):''),lastMove?h('div',{class:'lastmove'},lastMove):null),plate(1,sv));
   if(g==='astral'&&app.mode==='local'&&!s.over&&s.traps.length&&app.coverFor!==s.turn+':'+s.rev){
     const cv=h('div',{class:'cover'},h('h2',null,`${r.players[s.turn].name} の番です`),h('div',{class:'mut'},'相手は画面を見ないでください(罠の位置が表示されます)'),h('button',{class:'btn pri',onclick:()=>{app.coverFor=s.turn+':'+s.rev;cv.remove();render();}},'画面を表示する'));
     document.body.append(cv);}
@@ -367,10 +387,10 @@ function startRoulette(){if(roulBusy)return;roulBusy=true;const w=Math.floor(Mat
 function sceneFor(){return app.screen==='play'&&app.room&&app.room.gameId?app.room.gameId:'menu';}
 function muteBtn(){const b=h('button',{class:'mutebtn','aria-label':'音のオン/オフ',onclick:()=>{ADB.snd.setMute(!ADB.snd.muted);b.textContent=ADB.snd.muted?'🔇':'🔊';if(!ADB.snd.muted)ADB.snd.play('click');}},ADB.snd.muted?'🔇':'🔊');return b;}
 // ---------- online ----------
-function closeNet(){if(app.net){try{app.net.h={};app.net.close();}catch(e){}}app.net=null;app.netState='none';clearTimeout(app.graceT);}
+function closeNet(){stopQuick();if(app.net){try{app.net.h={};app.net.close();}catch(e){}}app.net=null;app.netState='none';clearTimeout(app.graceT);}
 function makeNet(){closeNet();const n=new ADB.Net({
   onstate:(s)=>{app.netState=s;if(s!=='connected'){const p=document.querySelector('.netpanel');if(p){document.querySelectorAll('.netpanel').forEach(e=>e.remove());if(isOnline())document.body.append(netPanel());}}},
-  onopen:()=>{ADB.snd.play('online');app.netState='connected';if(app.connModal){app.connModal.remove();app.connModal=null;}ADB.toast('接続しました');clearTimeout(app.graceT);
+  onopen:()=>{stopQuick();clearTimeout(app.joinTm);ADB.snd.play('online');app.netState='connected';if(app.connModal){app.connModal.remove();app.connModal=null;}ADB.toast('接続しました');clearTimeout(app.graceT);
     app.verWarn=null;
     if(app.role==='guest')n.send({t:'hello',proto:1,ver:ADB.VERSION,name:myName(),char:store.get('char','chrono'),id:ADB.uid()});render();},
   ice:store.get('stun',false)?STUN_SERVERS:[],
@@ -394,13 +414,17 @@ function onNet(m){const r=app.room;
   if(m.t==='ready'&&app.role==='host'){r.players[1].ready=!!m.v;pushRoom();return;}
   if(m.t==='act'&&app.role==='host'){const res=submitAuth(1,m.a);if(res.err){app.net.send({t:'reject',reason:res.err});sendState([]);}return;}
   if(m.t==='room'&&app.role==='guest'){const prev=app.room?app.room.phase:null;app.room=m.room;
-    if(m.room.phase==='result'&&prev!=='result'){app.screen='result';teardownPlay();ADB.snd.play(m.room.result&&m.room.result.winner===1?'win':m.room.result&&m.room.result.winner===-1?'click':'lose');render();return;}
+    if(m.room.phase==='result'&&prev!=='result'){hideGameEnd();app.screen='result';teardownPlay();ADB.snd.play(m.room.result&&m.room.result.winner===1?'win':m.room.result&&m.room.result.winner===-1?'click':'lose');render();return;}
     if(m.room.phase==='games'){teardownPlay();app.screen='lobby';}else if(m.room.phase==='setup'){teardownPlay();app.screen='setup';}else if(m.room.phase==='play'&&app.screen!=='play'){}
     render(app.screen==='play'?false:true);return;}
   if(m.t==='start'&&app.role==='guest'){app.room=m.room;teardownPlay();app.skillFlash=[0,0];const g=m.room.gameId,mod=MODS[g];
     if(g==='fallen'){app.fcInit={seed:m.seed,first:m.first};const st=mod.init(ADB.clone(m.room.rules),m.seed,m.first,[m.room.players[0].char,m.room.players[1].char],'rt');app.screen='play';mountFC(st,false);render(true);}
     else{const s=mod.init(ADB.clone(m.room.rules),m.seed,m.first,[m.room.players[0].char,m.room.players[1].char]);const now=Date.now();app.match={mod,s,clocks:[45000,45000],turnAt:now,startAt:now,ev:[]};app.hist=[{seat:-1,desc:'対戦開始',s,ev:[]}];app.screen='play';render();}return;}
-  if(m.t==='state'&&app.role==='guest'){if(!app.match)return;const mm=app.match;if(mm.s.g==='rune'&&m.s.mana[1]>=5&&mm.s.mana[1]<5)ADB.snd.play('mana',0,.35);mm.s=m.s;mm.clocks=m.clocks;mm.turnAt=Date.now();noteEvents(m.ev);if(m.desc)app.hist.push({seat:m.seat,desc:m.desc,s:m.s,ev:m.ev||[]});if(app.screen==='play')render();return;}
+  if(m.t==='state'&&app.role==='guest'){if(!app.match)return;const mm=app.match;if(mm.s.g==='rune'&&m.s.mana[1]>=5&&mm.s.mana[1]<5)ADB.snd.play('mana',0,.35);mm.s=m.s;mm.clocks=m.clocks;mm.turnAt=Date.now();noteEvents(m.ev);if(m.desc)app.hist.push({seat:m.seat,desc:m.desc,s:m.s,ev:m.ev||[]});
+    const redraw=()=>{if(app.match===mm&&app.screen==='play')render();};
+    if(mm.s.g==='rune'&&ADB.anim.play({ev:m.ev||[],final:m.s,N:m.s.N,who:whoIs,render:redraw,done:redraw}))return;
+    if(app.screen==='play')render();return;}
+  if(m.t==='gend'){const d=Math.max(0,Math.min(10000,+m.d||0));setTimeout(()=>{if(app.room&&app.room.phase!=='result')showGameEnd();},d);return;}
   if(m.t==='reject'){ADB.snd.play('err');return;}
   if(m.t==='leave'){ADB.toast('相手が退出しました');closeNet();app.netState='lost';if(app.room){app.room.players[1].name=app.role==='host'?'(未接続)':app.room.players[1].name;app.room.phase='games';}teardownPlay();app.screen='lobby';render();return;}
   if(['fc','fcs','fcc'].includes(m.t)&&app.fc){app.fc.onMsg(m);}}
@@ -414,43 +438,99 @@ function netPanel(){const st=app.netState;const cls={connected:'g',connecting:'y
 function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='コピーしました';setTimeout(()=>btn.textContent=o,1500);}};
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,()=>fallback());}else fallback();
   function fallback(){const ta=document.createElement('textarea');ta.value=t;document.body.append(ta);ta.select();try{document.execCommand('copy');done();}catch(e){ADB.toast('手動でコードを選択してコピーしてください');}ta.remove();}}
-const inviteLink=c=>location.origin+location.pathname+'#join='+c;   // tapping this on a phone opens the game and fills in the invite code
-function shareText(text,btn){const o=btn&&btn.textContent;
+const inviteLink=c=>siteBase()+'#join='+c;
+// ---- link join (relay) ----
+const siteBase=()=>isWeb()?location.origin+location.pathname:ADB.SITE;
+const roomLink=r=>siteBase()+'#j='+r;               // short: https://.../arcana-duel-box/#j=K7QM2XJ9PA
+const appLink=r=>'arcanaduel://j/'+r;               // opens the installed exe (the browser asks "open the app?")
+function parseRoom(txt){txt=String(txt||'').trim();const m=/[#?&]j=([A-Za-z0-9]{6,16})/.exec(txt)||/arcanaduel:\/\/j\/([A-Za-z0-9]{6,16})/i.exec(txt);
+  if(m)return m[1].toUpperCase();return /^[A-Za-z0-9]{6,16}$/.test(txt)?txt.toUpperCase():null;}
+function stopQuick(){if(app.quick){try{app.quick.stop();}catch(e){}clearTimeout(app.quick.tm);app.quick=null;}}
+// host: publish the offer under a new room id, then accept the first answer that shows up (no copy & paste)
+async function quickHost(setStatus){
+  stopQuick();const n=makeNet();const code=await n.hostCreate();const room=ADB.relay.newRoom();
+  await ADB.relay.post(room,'O',code);
+  const q=app.quick={room,tm:setTimeout(stopQuick,11*60*1000),stop:ADB.relay.watch(room,'A',async ans=>{
+    try{await n.hostAccept(ans);if(setStatus)setStatus('相手が参加しました。接続しています…');}catch(e){/* an old / duplicate answer */}})};
+  return q.room;}
+// guest: fetch the offer, post the answer; the host connects by itself
+async function quickJoin(room,setStatus){
+  stopQuick();setStatus('招待を探しています…');
+  const offer=await ADB.relay.latest(room,'O',9000);
+  if(!offer)throw new Error('招待が見つかりません。リンクが古いか、ホストが招待を作り直したかもしれません');
+  setStatus('接続の準備をしています…(数秒かかります)');
+  const n=makeNet();const ans=await n.guestJoin(offer);
+  await ADB.relay.post(room,'A',ans);
+  setStatus('ホストの応答を待っています…');}
+// ---- manual code exchange helpers ----
+function shareText(text,btn){
   if(navigator.share){navigator.share({title:'ARCANA DUEL BOX',text}).catch(()=>{});return;}
   copyText(text,btn);}
 function pasteInto(ta){
   if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(v=>{ta.value=v.trim();ta.dispatchEvent(new Event('input'));},()=>ADB.toast('貼り付けできません。入力欄を長押しして「貼り付け」を選んでください'));
   else ADB.toast('入力欄を長押しして「貼り付け」を選んでください');}
-function openConn(opt){if(app.connModal){app.connModal.remove();}
-  const box=h('div',{class:'col'});let tab=app.role||'host';
+function openConn(opt){if(!opt||opt.target)opt={};if(app.connModal){app.connModal.remove();}
+  const box=h('div',{class:'col'});let tab=app.role||'host';let how=opt.room?'quick':opt.invite?'manual':store.get('connHow','quick');
   const selAll=e=>{try{e.target.select();}catch(x){}};
+  const close=()=>{if(app.connModal){app.connModal.remove();app.connModal=null;}};
   const draw=()=>{box.replaceChildren();const st=app.netState;
-    box.append(h('div',{class:'row'},h('h3',{class:'grow'},'対戦相手を接続(P2P)'),h('button',{class:'btn sm',onclick:()=>{app.connModal.remove();app.connModal=null;}},'閉じる')),
-      h('div',{class:'mut'},'サーバーを使わず、2台の端末でコードを交換して直接つなぎます。PCとスマホどうしでも遊べます(同じバージョンで)。コードは信頼できる相手とだけ共有してください。'));
+    box.append(h('div',{class:'row'},h('h3',{class:'grow'},'対戦相手を接続(P2P)'),h('button',{class:'btn sm',onclick:close},'閉じる')));
     if(st==='connected'){box.append(h('div',{class:'banner'},'接続済みです'),h('div',{class:'mut'},`通信遅延 ${app.net.rtt||'-'}ms`));return;}
-    box.append(h('div',{class:'row'},h('button',{class:'btn'+(tab==='host'?' on':''),onclick:()=>{tab='host';app.role='host';if(app.room)app.room.players[1].ctl='remote';draw();}},'ホスト(招待する)'),h('button',{class:'btn'+(tab==='guest'?' on':''),onclick:()=>{tab='guest';app.role='guest';draw();}},'参加(招待を受ける)')));
-    // connection range: LAN only (default, nothing leaves the network) or internet (public STUN, both players must turn it on)
-    const stun=h('input',{type:'checkbox',id:'stunck',checked:!!store.get('stun',false),onchange:e=>{store.set('stun',e.target.checked);msg.textContent='設定を変えたので、コードを発行し直してください。';}});
-    const stunBox=h('label',{class:'stunbox',for:'stunck'},stun,h('span',null,h('b',null,'別のネットワーク(スマホ回線など)ともつなぐ'),h('br'),'公開STUNサーバー(Google/Cloudflare)を使い、あなたのIPアドレスが相手に伝わります。両方の端末でONにしてください。ONでも、回線によってはつながらないことがあります。OFFのときは同じWi-Fi/LAN内だけで、外部へは何も送りません。'));
     const msg=h('div',{class:'mut',role:'status'});
+    box.append(h('div',{class:'row'},h('button',{class:'btn'+(tab==='host'?' on':''),onclick:()=>{tab='host';app.role='host';if(app.room)app.room.players[1].ctl='remote';draw();}},'ホスト(招待する)'),h('button',{class:'btn'+(tab==='guest'?' on':''),onclick:()=>{tab='guest';app.role='guest';draw();}},'参加(招待を受ける)')),
+      h('div',{class:'row'},h('button',{class:'btn sm'+(how==='quick'?' on':''),onclick:()=>{how='quick';store.set('connHow',how);draw();}},'リンクで接続(かんたん)'),h('button',{class:'btn sm'+(how==='manual'?' on':''),onclick:()=>{how='manual';store.set('connHow',how);draw();}},'コードを手で渡す(サーバー不使用)')));
+    // connection range: LAN only (default) or internet (public STUN; both players must turn it on)
+    const stun=h('input',{type:'checkbox',id:'stunck',checked:!!store.get('stun',false),onchange:e=>{store.set('stun',e.target.checked);msg.textContent='設定を変えたので、招待を作り直してください。';}});
+    const stunBox=h('label',{class:'stunbox',for:'stunck'},stun,h('span',null,h('b',null,'別のネットワーク(スマホ回線など)ともつなぐ'),h('br'),'公開STUNサーバー(Google/Cloudflare)を使い、あなたのIPアドレスが相手に伝わります。両方の端末でONにしてください。ONでも、回線によってはつながらないことがあります。OFFのときは同じWi-Fi/LAN内だけです。'));
     const web=isWeb();
-    if(tab==='host'){const out=h('textarea',{readonly:true,placeholder:'ここに招待コードが表示されます',onclick:selAll});const ans=h('textarea',{placeholder:'相手から返された応答コードを貼り付け'});
-      const setBtns=on=>[cp,lk,sh].forEach(b=>{if(b)b.disabled=!on;});
-      const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='招待コードを作成中…(数秒かかります)';try{const n=makeNet();const c=await n.hostCreate();out.value=c;msg.textContent='招待コードを相手に送ってください(有効10分・1回限り)。'+(web?'「招待リンク」を送ると、相手はタップするだけで入力されます。':'');setBtns(true);}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},'招待コードを発行');
-      const cp=h('button',{class:'btn',disabled:true,onclick:()=>copyText(out.value,cp)},'コードをコピー');
-      const lk=web?h('button',{class:'btn',disabled:true,onclick:()=>copyText(inviteLink(out.value),lk)},'招待リンクをコピー'):null;
-      const sh=navigator.share?h('button',{class:'btn',disabled:true,onclick:()=>shareText(web?inviteLink(out.value):out.value,sh)},'共有…'):null;
-      const go_=h('button',{class:'btn pri',onclick:async()=>{try{if(!app.net)throw new Error('先に招待コードを発行してください');msg.textContent='接続中…';await app.net.hostAccept(ans.value);msg.textContent='接続を確立しています…';}catch(e){msg.textContent='エラー:'+e.message;}}},'P2P接続を開始');
-      const ps=h('button',{class:'btn sm',onclick:()=>pasteInto(ans)},'📋 貼り付け');
-      box.append(stunBox,h('div',{class:'field'},h('label',null,'1. 招待コード(相手へ個別送信)'),gen,out,h('div',{class:'codebtns'},cp,lk,sh)),h('div',{class:'field'},h('label',null,'2. 応答コードを貼り付け'),ans,h('div',{class:'row'},ps,go_)),msg);}
-    else{const inv=h('textarea',{placeholder:'ホストから受け取った招待コードを貼り付け(招待リンクを開いた場合は自動で入ります)'});const out=h('textarea',{readonly:true,placeholder:'ここに応答コードが表示されます',onclick:selAll});
-      const cp=h('button',{class:'btn',disabled:true,onclick:()=>copyText(out.value,cp)},'応答コードをコピー');
-      const sh=navigator.share?h('button',{class:'btn',disabled:true,onclick:()=>shareText(out.value,sh)},'共有…'):null;
-      const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='応答コードを作成中…(数秒かかります)';try{const n=makeNet();const c=await n.guestJoin(inv.value);out.value=c;cp.disabled=false;if(sh)sh.disabled=false;msg.textContent='応答コードをホストへ返してください。ホストが接続を開始すると自動でつながります。';}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},'応答コードを発行');
-      const ps=h('button',{class:'btn sm',onclick:()=>pasteInto(inv)},'📋 貼り付け');
-      box.append(stunBox,h('div',{class:'field'},h('label',null,'1. 招待コードを貼り付け'),inv,h('div',{class:'row'},ps,gen)),h('div',{class:'field'},h('label',null,'2. 応答コードをホストへ返す'),out,h('div',{class:'codebtns'},cp,sh)),msg);
-      if(opt&&opt.invite){inv.value=opt.invite;opt.invite=null;msg.textContent='招待リンクから招待コードを入力しました。応答コードを作成します…';setTimeout(()=>gen.click(),60);}}
-    box.append(h('div',{class:'mut'},'つながらない場合:コードの再発行、同じWi-Fiでの再試行、(別ネットワークなら)両方でSTUNをON、またはNPC・「自分で操作」モードをお試しください。すべての回線での接続は保証されません。'));};
+    if(how==='quick'){
+      const more=h('details',{class:'more'},h('summary',null,'くわしい説明 / 別のネットワークとつなぐ'),
+        h('div',{class:'mut'},'リンクの受け渡しには、接続用の情報(IPアドレスを含む)だけを、公開の中継サービス(ntfy.sh)で一時的にやり取りします。ゲームの内容は端末どうしで直接通信します。'),
+        tab==='host'?h('div',{class:'mut'},'「アプリ版用リンク」は、相手がPC版アプリ(exe)を入れているときに使います(開くとき「アプリを開きますか?」と聞かれます)。普通のリンクは、ブラウザ/インストール版でそのまま参加できます。'):null,
+        stunBox,
+        h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、(別ネットワークなら)両方でSTUNをON、または上の「コードを手で渡す」方式をお試しください。すべての回線での接続は保証されません。'));
+      box.append(h('div',{class:'mut'},tab==='host'?'リンクを相手に送るだけでつながります。':'招待リンクを開くだけでつながります(開いていれば自動で参加します)。'));
+      if(tab==='host'){
+        const out=h('input',{type:'text',readonly:true,placeholder:'ここに招待リンクが表示されます',onclick:selAll,style:{display:app.quick?'':'none'}});
+        if(app.quick)out.value=roomLink(app.quick.room);
+        const btns=h('div',{class:'codebtns',style:{display:app.quick?'':'none'}});
+        const fill=room=>{out.style.display='';btns.style.display='';out.value=roomLink(room);btns.replaceChildren(
+          h('button',{class:'btn',onclick:function(){copyText(roomLink(room),this);}},'リンクをコピー'),
+          navigator.share?h('button',{class:'btn',onclick:()=>shareText(roomLink(room))},'共有…'):null,
+          h('button',{class:'btn',onclick:function(){copyText(appLink(room),this);}},'アプリ版用リンクをコピー'));};
+        if(app.quick)fill(app.quick.room);
+        const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='招待リンクを作っています…(数秒かかります)';
+          try{const room=await quickHost(t=>{msg.textContent=t;});fill(room);msg.textContent='このリンクを相手に送ってください。相手が開くと自動でつながります(10分有効・1回限り)。';}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},app.quick?'招待リンクを作り直す':'招待リンクを作る');
+        box.append(gen,out,btns,msg,more);
+      }else{
+        const inp=h('input',{type:'text',placeholder:'招待リンク、または招待ID(10文字)を貼り付け','aria-label':'招待リンク'});
+        const go_=h('button',{class:'btn pri',onclick:async()=>{const room=parseRoom(inp.value);if(!room){msg.textContent='招待リンクか招待IDを入れてください';return;}
+          go_.disabled=true;try{await quickJoin(room,t=>{msg.textContent=t;});
+            clearTimeout(app.joinTm);app.joinTm=setTimeout(()=>{if(app.netState!=='connected'&&app.connModal)msg.textContent='つながりませんでした。ホストの画面が開いているか、同じWi-Fiか、「別のネットワークともつなぐ」を両方ONにしているか確認し、もう一度お試しください。';go_.disabled=false;},40000);
+          }catch(e){msg.textContent='エラー:'+e.message;go_.disabled=false;}}},'参加する');
+        box.append(inp,h('div',{class:'row'},h('button',{class:'btn sm',onclick:()=>pasteInto(inp)},'📋 貼り付け'),go_),msg,more);
+        if(opt.room){inp.value=opt.room;opt.room=null;msg.textContent='招待リンクを開きました。自動で参加します…';setTimeout(()=>go_.click(),80);}
+      }
+    }else{
+      box.append(h('div',{class:'mut'},'サーバーを使わず、2台の端末でコードを交換して直接つなぎます。コードは信頼できる相手とだけ共有してください。'),stunBox);
+      if(tab==='host'){const out=h('textarea',{readonly:true,placeholder:'ここに招待コードが表示されます',onclick:selAll});const ans=h('textarea',{placeholder:'相手から返された応答コードを貼り付け'});
+        const setBtns=on=>[cp,lk,sh].forEach(b=>{if(b)b.disabled=!on;});
+        const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='招待コードを作成中…(数秒かかります)';try{stopQuick();const n=makeNet();const c=await n.hostCreate();out.value=c;msg.textContent='招待コードを相手に送ってください(有効10分・1回限り)。';setBtns(true);}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},'招待コードを発行');
+        const cp=h('button',{class:'btn',disabled:true,onclick:()=>copyText(out.value,cp)},'コードをコピー');
+        const lk=web?h('button',{class:'btn',disabled:true,onclick:()=>copyText(inviteLink(out.value),lk)},'(長い)招待リンクをコピー'):null;
+        const sh=navigator.share?h('button',{class:'btn',disabled:true,onclick:()=>shareText(web?inviteLink(out.value):out.value,sh)},'共有…'):null;
+        const go_=h('button',{class:'btn pri',onclick:async()=>{try{if(!app.net)throw new Error('先に招待コードを発行してください');msg.textContent='接続中…';await app.net.hostAccept(ans.value);msg.textContent='接続を確立しています…';}catch(e){msg.textContent='エラー:'+e.message;}}},'P2P接続を開始');
+        const ps=h('button',{class:'btn sm',onclick:()=>pasteInto(ans)},'📋 貼り付け');
+        box.append(h('div',{class:'field'},h('label',null,'1. 招待コード(相手へ個別送信)'),gen,out,h('div',{class:'codebtns'},cp,lk,sh)),h('div',{class:'field'},h('label',null,'2. 応答コードを貼り付け'),ans,h('div',{class:'row'},ps,go_)),msg);}
+      else{const inv=h('textarea',{placeholder:'ホストから受け取った招待コードを貼り付け'});const out=h('textarea',{readonly:true,placeholder:'ここに応答コードが表示されます',onclick:selAll});
+        const cp=h('button',{class:'btn',disabled:true,onclick:()=>copyText(out.value,cp)},'応答コードをコピー');
+        const sh=navigator.share?h('button',{class:'btn',disabled:true,onclick:()=>shareText(out.value,sh)},'共有…'):null;
+        const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='応答コードを作成中…(数秒かかります)';try{const n=makeNet();const c=await n.guestJoin(inv.value);out.value=c;cp.disabled=false;if(sh)sh.disabled=false;msg.textContent='応答コードをホストへ返してください。ホストが接続を開始すると自動でつながります。';}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},'応答コードを発行');
+        const ps=h('button',{class:'btn sm',onclick:()=>pasteInto(inv)},'📋 貼り付け');
+        box.append(h('div',{class:'field'},h('label',null,'1. 招待コードを貼り付け'),inv,h('div',{class:'row'},ps,gen)),h('div',{class:'field'},h('label',null,'2. 応答コードをホストへ返す'),out,h('div',{class:'codebtns'},cp,sh)),msg);
+        if(opt.invite){inv.value=opt.invite;opt.invite=null;msg.textContent='招待リンクから招待コードを入力しました。応答コードを作成します…';setTimeout(()=>gen.click(),60);}}
+    }
+    if(how==='manual')box.append(h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、(別ネットワークなら)両方でSTUNをON、または「リンクで接続」をお試しください。すべての回線での接続は保証されません。'));};
   draw();app.connModal=ADB.modal(box);}
 // ---------- boot ----------
 app.render=render;
@@ -461,10 +541,11 @@ render();
 if('serviceWorker' in navigator&&isWeb()&&secureCtx()){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
 // an invite link (...#join=ADB1.xxxx) opens the guest side of the connection screen with the code filled in
 // (also handled when the app is already open and only the #... part of the URL changes)
-function joinFromHash(){const m=/^#join=(ADB1\.[A-Za-z0-9_-]+)$/.exec(location.hash||'');if(!m)return;
+function joinFromHash(){const h0=location.hash||'';
+  const mj=/^#j=([A-Za-z0-9]{6,16})$/.exec(h0),mc=/^#join=(ADB1\.[A-Za-z0-9_-]+)$/.exec(h0);if(!mj&&!mc)return;
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
   if(app.screen==='play'){ADB.toast('対戦中なので、招待リンクは使えません。終わってからもう一度開いてください');return;}
-  const code=m[1];const run=()=>{teardownPlay();startMode('online');app.role='guest';openConn({invite:code});};
+  const run=()=>{teardownPlay();startMode('online');app.role='guest';openConn(mj?{room:mj[1].toUpperCase()}:{invite:mc[1]});};
   if(!store.get('name',''))askName(run);else run();}
 G.addEventListener('hashchange',joinFromHash);
 if(isWeb()){setTimeout(()=>checkUpdate(false),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdChk>10*60*1000)checkUpdate(false);});}

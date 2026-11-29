@@ -3,8 +3,11 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.001';
-ADB.BUILD = 1;
+ADB.VERSION = '0.0.002';
+ADB.BUILD = 2;
+// Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
+// tools/github_setup.js writes it; change it here if the repository moves.
+ADB.SITE = 'https://dskr2023.github.io/arcana-duel-box/';
 ADB.CHARS = {
   chrono:{bio:'時間操作を得意とする、冷静な魔導士。計算が崩れると少し焦ってしまう。',id:'chrono',name:'クロノ',role:'時間魔導士',age:19,h:176,color:'#6aa7ff',line:'次の一手で、時間を取り戻す。',
     skills:{rune:['逆行の針','その手の配布方向を反転'],eclipse:['時間巻き戻し','相手の直前の通常石を1つ消す'],fallen:['リワインド・リンク','固定済み導線1つを90°回転'],astral:['クロノス・ディレイ','自分の寿命を2手延長し相手の最古を消す']}},

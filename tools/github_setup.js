@@ -20,6 +20,10 @@ const who=out(run('gh',['api','user','--jq','.login']));
 if(who.toLowerCase()!==user.toLowerCase())die(`gh is signed in as "${who}", not "${user}". Run:  gh auth login   (and sign in as ${user}), then try again.`);
 console.log(`GitHub account: ${who}`);
 
+// the public address of the site goes into js/core.js (ADB.SITE): invite links made by the exe / local file use it
+{const site=`https://${user.toLowerCase()}.github.io/${repo}/`;const cp=path.join(root,'js','core.js');let c=fs.readFileSync(cp,'utf8');
+ if(/ADB\.SITE\s*=\s*'[^']*'/.test(c)){c=c.replace(/ADB\.SITE\s*=\s*'[^']*'/,`ADB.SITE = '${site}'`);fs.writeFileSync(cp,c);console.log('ADB.SITE = '+site);}}
+
 // git repository (+ a commit author that does not expose a personal e-mail: GitHub's no-reply address)
 if(run('git',['rev-parse','--is-inside-work-tree']).status!==0){const r=run('git',['init','-b','main'],{stdio:'inherit'});if(r.status!==0)die('git init failed');}
 run('git',['config','--local','user.name',user]);

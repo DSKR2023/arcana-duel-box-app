@@ -1,7 +1,7 @@
 // Publishes an update:  version +1  ->  build the Web version into docs/  ->  git commit  ->  git push.
 // GitHub Pages serves the docs/ folder, so after the push the new version goes live in a minute or two, and phones that have the
 // app installed see "new version available" and can update from the title screen / settings.
-//   node tools/publish.js [--message "what changed"] [--no-bump] [--dry-run]
+//   node tools/publish.js [--message "what changed"] [--trailer "Co-Authored-By: ..."] [--no-bump] [--dry-run]
 // (Normally run through update_web.bat.)  First-time setup of the repository: node tools/github_setup.js
 const {spawnSync}=require('child_process');
 const path=require('path'),fs=require('fs');
@@ -46,7 +46,8 @@ git('add','-A');
 const st=out(git('status','--porcelain'));
 if(!st){console.log('\nNothing changed, so nothing to publish.');process.exit(0);}
 const note=opt('message','');
-const msg=`Update ${nextVer}`+(note?`\n\n${note}`:'');
+const trailer=opt('trailer','');
+const msg=`Update ${nextVer}`+(note?`\n\n${note}`:'')+(trailer?`\n\n${trailer}`:'');
 const c=run('git',['commit','-m',msg]);
 if(c.status!==0)die('git commit failed:\n'+out(c)+'\n(If it asks who you are: git config user.name "..." and git config user.email "...")');
 console.log('\nCommitted: Update '+nextVer);

@@ -59,7 +59,8 @@ R.check=function(s,a){
   if(sk&&sk.k==='nox'){ if(a.c===sk.x)tmp=get(s,R.opp(s,sk.x)); else if(a.c===R.opp(s,sk.x))return'nox2'; }
   if(!tmp.length)return'empty';return null;
 };
-R.apply=function(s0,a){
+// rec (optional array) records the board after every single stone (for the one-by-one animation). The AI calls apply without it (no cost).
+function core(s0,a,rec){
   const err=R.check(s0,a);if(err)return{err};
   const s=ADB.clone(s0);s.rev++;const seat=s.turn;const ev=[];
   const o=1-seat;let rev=false;const sk=a.sk;
@@ -71,13 +72,21 @@ R.apply=function(s0,a){
   const wall=(s.wall&&s.wall.seat===o&&false)?null:null;
   const myWall=(s.wall&&s.wall.seat===seat)?s.wall.c:-1; // wall that blocks me
   const total=2*s.N+2;const step=rev?-1:1;
+  // Sowing order: the stone that entered the pocket FIRST leaves first (stones[0]); the newest stone goes farthest.
+  // From the picked pocket the stones go one per hole, counter-clockwise: own holes -> own goal -> opponent holes (opponent goal is skipped).
   let stones=get(s,a.c);set(s,a.c,'');
   let c=a.c,lastC=c,lastSt='';
+  const MAXF=24;   // frames kept for the animation (a huge pocket is animated for its first 24 stones only)
+  const snap=(k,cell)=>{const d=[s.p[0].slice(),s.p[1].slice()];const rem=stones.slice(k);   // stones still in hand are shown in the source pocket
+    if(rem){if(a.c<s.N)d[0][a.c]=rem+d[0][a.c];else d[1][a.c-s.N-1]=rem+d[1][a.c-s.N-1];}
+    return{p:d,g:[s.goal[0],s.goal[1]],m:s.mana.slice(),c:cell,h:rem.length};};
+  if(rec){rec.push(snap(0,-1));ev.push({e:'sow',seat,c:a.c,n:stones.length,fr:rec});}
   for(let i=0;i<stones.length;i++){
     do{c=(c+step+total)%total;}while(c===R.goalCell(s,o)||c===myWall||(c===a.c&&false));
     const st=stones[i];lastC=c;lastSt=st;
     if(isGoal(s,c))enterGoal(s,seat,st);else set(s,c,get(s,c)+st);
     ev.push({e:'drop',c,st});
+    if(rec&&rec.length<=MAXF)rec.push(snap(i+1,c));
   }
   let extra=false,special=false;
   if(c===R.goalCell(s,seat)){extra=true;ev.push({e:'extra'});}
@@ -114,7 +123,9 @@ R.apply=function(s0,a){
     s.turn=o; if(s.wall&&s.wall.seat===seat)s.wall=null; // wall that blocked me expires after my turn
   }
   return{s,ev,confirmed:true};
-};
+}
+R.apply=(s0,a)=>core(s0,a,null);
+R.applyT=(s0,a)=>core(s0,a,[]);   // same result, plus a 'sow' event holding the step-by-step frames
 R.byTime=s=>{const a0=R.score(s,0),a1=R.score(s,1);return a0===a1?-1:a0>a1?0:1;};
 R.forfeit=(s,seat)=>{const t=ADB.clone(s);t.over=true;t.winner=1-seat;return t;};
 // legal actions (for AI & validation UI). skills: include limited param set

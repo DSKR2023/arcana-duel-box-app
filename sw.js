@@ -1,7 +1,7 @@
 // ARCANA DUEL BOX service worker: lets the game be installed and played offline.
 // Strategy: pictures/icons come from the cache first; code/pages try the network first (so updates arrive) and fall back to the cache.
 // VERSION is written by tools/version.js (it equals ADB.VERSION in js/core.js): do not edit by hand. Old caches are deleted on activate.
-const VERSION='0.0.001',CACHE='adb-'+VERSION;
+const VERSION='0.0.002',CACHE='adb-'+VERSION;
 const CORE=[
   './',
   'index.html',
@@ -19,9 +19,11 @@ const CORE=[
   'js/ui_astral.js',
   'js/ui_fallen.js',
   'js/replay.js',
+  'js/anim.js',
   'js/cutin.js',
   'js/demo.js',
   'js/net.js',
+  'js/relay.js',
   'js/images.js',
   'js/app.js',
   'icons/icon-192.png',
