@@ -2,6 +2,7 @@
 rem Builds the distributable version (needs Node.js; internet is needed the first time only).
 rem Result folder : dist\ArcanaDuelBox-win32-x64\   (contains ArcanaDuelBox.exe and README.txt)
 rem Result zip    : dist\ArcanaDuelBox_win64.zip
+rem Voices are left out by default (the zip is meant for other people). Add them for your own copy:  build_exe.bat withvoice
 rem Only the files the game needs are copied into a temporary folder first, so original_images, tools,
 rem node_modules and the .bat files never end up in the distributed version.
 setlocal EnableExtensions
@@ -31,6 +32,12 @@ xcopy /e /i /y /q "js" "build_tmp\js" >nul
 xcopy /e /i /y /q "assets" "build_tmp\assets" >nul
 copy /y "manifest.webmanifest" "build_tmp\" >nul
 xcopy /e /i /y /q "icons" "build_tmp\icons" >nul
+rem Voices are NOT put in the zip that is handed to other players. For a private build for yourself: build_exe.bat withvoice
+if /i "%~1"=="withvoice" (
+  echo   - adding the voices ^(slim copies^)...
+  python toolsoice_slim.py voice build_tmpoice --cache dist\_voice_slim_cache
+  if errorlevel 1 xcopy /e /i /y /q "voice" "build_tmpoice" >nul
+)
 if not exist "build_tmp\index.html" goto fail
 if not exist "build_tmp\assets" goto fail
 

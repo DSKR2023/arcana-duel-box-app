@@ -46,7 +46,7 @@ U.render=function(ctx){
       if(S.mode==='sion')ctl.append(h('div',{class:'banner'},S.from==null?'動かす自分の石を選択':'移動先の空きマスを選択'));
       if(!S.mode)ctl.append(h('div',{class:'mut'},nm[1]+'(1回/ゲーム)'));
     }
-    if(!E.hasAnyMove(s,A))ctl.append(h('button',{class:'btn',onclick:()=>ctx.submit({t:'pass'})},'パス'));
+    if(E.legalPlain(s,A).length===0&&!s.over){ctl.append(h('div',{class:'banner'},'置ける場所がありません。スキップしてください'+(E.hasAnyMove(s,A)?'(スキルの「戦術移動」を使うこともできます)':'')),h('button',{class:'btn pri',onclick:()=>ctx.submit({t:'pass'})},'⏭ スキップ(次は相手の番)'));}
     if(S.sp==='g')ctl.append(h('div',{class:'banner'},'相手の通常石に上書きして挟みます(次の自手番に消滅)'));
     if(S.sp==='b')ctl.append(h('div',{class:'banner'},'爆弾:3手後に上下左右の相手石を自色へ'));
     if(S.sp==='a')ctl.append(h('div',{class:'banner'},'アンカー:反転されない石'));

@@ -9,6 +9,9 @@ A.init=function(rules,seed,first,chars){
     c:Array(n*n).fill(null),traps:[],seals:[],moveNo:0,own:[0,0],bo:0,sp:[sp(),sp()],sk:[rules.skills?1:0,rules.skills?1:0],passes:0};
   startTurn(s,[]);return s;
 };
+// fast copy of a state (same result as the JSON copy, several times quicker: the CPU search copies a state for every move it tries)
+function cloneS(s){const t=Object.assign({},s);t.c=s.c.map(c=>c?{...c}:null);t.traps=s.traps.map(x=>({...x}));t.seals=s.seals.map(x=>({...x}));
+  t.own=s.own.slice();t.sp=[{...s.sp[0]},{...s.sp[1]}];t.sk=s.sk.slice();return t;}
 const DIR4=[[1,0],[0,1],[-1,0],[0,-1]];
 const DIR8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 const sealed=(s,pos,idx)=>s.seals.some(z=>z.pos===pos&&z.from<=idx&&idx<=z.to);
@@ -90,7 +93,7 @@ A.check=function(s,a){
 };
 A.apply=function(s0,a){
   const err=A.check(s0,a);if(err)return{err};
-  const s=ADB.clone(s0);s.rev++;const seat=s.turn,o=1-seat,n=s.n,ev=[];const m=s.moveNo+1;
+  const s=cloneS(s0);s.rev++;const seat=s.turn,o=1-seat,n=s.n,ev=[];const m=s.moveNo+1;
   if(a.t==='pass'){ev.push({e:'pass',seat});confirm(s,ev);nextTurn(s,ev);return{s,ev,confirmed:false};}
   if(a.t==='skill'){
     s.sk[seat]=0;ev.push({e:'skill',seat,k:a.k});
@@ -160,27 +163,45 @@ function winCells(st,p){const n=st.n,L=st.L,m=st.moveNo+1;let cnt=0;
   return cnt;}
 // static evaluation that knows whose move it is: a position where the side to move wins at once, or where the other side
 // holds two separate winning cells (a double threat), is decided
+function winCellList(st,p){const n=st.n,L=st.L,m=st.moveNo+1,out=[];
+  for(let i=0;i<n*n;i++){if(st.c[i]||sealed(st,i,m))continue;const x=i%n,y=(i/n)|0;let win=false;
+    for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){let k=1;
+      for(let q=1;q<L;q++){const nx=x+dx*q,ny=y+dy*q;if(nx<0||ny<0||nx>=n||ny>=n)break;const c=st.c[ny*n+nx];if(!c||c.o!==p)break;k++;}
+      for(let q=1;q<L;q++){const nx=x-dx*q,ny=y-dy*q;if(nx<0||ny<0||nx>=n||ny>=n)break;const c=st.c[ny*n+nx];if(!c||c.o!==p)break;k++;}
+      if(k>=L){win=true;break;}}
+    if(win)out.push(i);}
+  return out;}
+// the skill moves of the side to move, as search candidates (chrono / nox / gear; sion's slide is already in the move list)
+function skillActions(s){const seat=s.turn,k=s.chars[seat],out=[];if(!s.sk[seat]||k==='sion')return out;
+  if(k==='chrono')out.push({t:'skill',k});
+  else if(k==='nox'){const own=[],opp=[];s.c.forEach((c,i)=>{if(c&&c.o===seat&&c.k!=='a')own.push(i);if(c&&c.o===1-seat&&c.k==='n')opp.push(i);});for(const a of own)for(const b of opp)out.push({t:'skill',k,a,b});}
+  else if(k==='gear'){const m=s.moveNo+1;const empt=[];for(let i=0;i<s.c.length;i++)if(!s.c[i]&&!sealed(s,i,m))empt.push(i);
+    const pri=[];for(const i of[...winCellList(s,1-seat),...winCellList(s,seat)])if(!pri.includes(i))pri.push(i);
+    const cand=pri.slice(0,3);for(const i of empt){if(cand.length>=4)break;if(!cand.includes(i))cand.push(i);}
+    for(let x=0;x<cand.length;x++)for(let y=x+1;y<cand.length;y++)out.push({t:'skill',k,cells:[cand[x],cand[y]]});}
+  return out.filter(a=>A.check(s,a)===null);}
 function leaf(st,me,tactics){let v=potential(st,me);if(!tactics)return v;
   const wm=winCells(st,me),wo=winCells(st,1-me);
   if(st.turn===me){if(wm>0)v+=5000;else if(wo>=2)v-=4000;}else{if(wo>0)v-=5000;else if(wm>=2)v+=4000;}
   return v;}
-A.actions=function(s,full){
+A.actions=function(s,full,noTrap){
   const seat=s.turn,o=1-seat,n=s.n,m=s.moveNo+1,out=[];
   for(let i=0;i<n*n;i++){
     if(!s.c[i]&&!sealed(s,i,m)&&trapOf(s,i,seat)<0){out.push({t:'place',pos:i});
       if(full){if(s.sp[seat].anchor)out.push({t:'place',pos:i,sp:'anchor'});
-        if(s.sp[seat].trap&&Math.random()<0.4)out.push({t:'place',pos:i,sp:'trap'});
+        if(s.sp[seat].trap&&!noTrap&&Math.random()<0.4)out.push({t:'place',pos:i,sp:'trap'});
         if(s.sp[seat].push)for(const d of DIR4){const a={t:'place',pos:i,sp:'push',dir:d};if(!A.check(s,a))out.push(a);}}}
     else if(full&&s.c[i]&&s.c[i].o===o&&s.c[i].k==='n'&&s.sp[seat].phantom)out.push({t:'place',pos:i,sp:'phantom'});
   }
   if(full&&s.sk[seat]&&s.chars[seat]==='sion')A.slides(s,seat).forEach(q=>out.push({t:'slide',from:q.from,to:q.to}));
+  if(full===2)out.push(...skillActions(s));          // 2 = also the skill moves (strong levels)
   if(!out.length)out.push({t:'pass'});return out;
 };
 A.ai=function(s0,d){
   const lv=ADB.lv(d),me=s0.turn,s=A.view(s0,me);const t0=Date.now();
   const pRand=[.85,.65,.45,.25,.08,0,0,0,0,0][lv-1],noise=[60,40,25,12,4,1,1,1,1,1][lv-1];
   const takeWin=[.4,.6,.8,.9,1,1,1,1,1,1][lv-1];
-  if(s.sk[me]&&lv>=4&&s.chars[me]!=='sion'){
+  if(s.sk[me]&&lv>=4&&lv<8&&s.chars[me]!=='sion'){
     const k=s.chars[me];let sa=null;
     if(k==='chrono'&&A.check(s,{t:'skill',k})===null&&s.rules.life){const mine=s.c.filter(c=>c&&c.o===me&&c.k==='n'&&c.exp>0).length;if(mine>0&&Math.random()<0.7)sa={t:'skill',k};}
     if(k==='nox'){let bestV=potential(s,me),pick=null;const own=[],opp=[];s.c.forEach((c,i)=>{if(c&&c.o===me&&c.k!=='a')own.push(i);if(c&&c.o===1-me&&c.k==='n')opp.push(i);});
@@ -188,23 +209,26 @@ A.ai=function(s0,d){
     if(k==='gear'&&Math.random()<0.3){const e=[];s.c.forEach((c,i)=>{if(!c&&!sealed(s,i,m0(s)))e.push(i);});if(e.length>=2)sa={t:'skill',k,cells:[e[0|Math.random()*e.length],e[0|Math.random()*e.length]]};if(sa&&sa.cells[0]===sa.cells[1])sa=null;}
     if(sa&&A.check(s,sa)===null)return sa;
   }
-  const cand=A.actions(s,lv>=4);
+  const cand=A.actions(s,lv>=8?2:lv>=4);
   if(Math.random()<pRand){const pl=cand.filter(a=>a.t==='place'&&!a.sp);
     if(Math.random()<takeWin){for(const a of pl){const r=A.apply(s,a);if(r.s&&r.s.winner===me)return a;}}
     return pl.length?pl[0|Math.random()*pl.length]:cand[0];}
-  const depth=[1,1,1,1,1,2,3,4,5,6][lv-1],lim=lv>=10?1500:lv>=9?1000:800;
+  // strong levels: read deeper, and also read the SPECIAL moves (anchor / push / phantom) of both sides for the first two plies,
+  // so a trick that only works with a special move is seen coming (before, only plain placements were read)
+  const depth=[1,1,1,1,1,2,3,4,6,8][lv-1],lim=lv>=10?2600:lv>=9?1700:800;
   let deadline=Infinity;
-  const sc=(st,dd,al,be)=>{
+  const sc=(st,dd,al,be,ply)=>{
     if(st.over)return st.winner===me?1e5+dd:st.winner===-1?0:-1e5-dd;
     if(dd<=0)return leaf(st,me,lv>=5);
     if(Date.now()>deadline)throw ADB.TIMEUP;
-    const mx=st.turn===me;let best=mx?-1e9:1e9;const acts=A.actions(st,false);
-    for(const a of acts){const r=A.apply(st,a);if(r.err)continue;const v=sc(r.s,dd-1,al,be);
+    const mx=st.turn===me;let best=mx?-1e9:1e9;const acts=(lv>=8&&ply<2)?A.actions(st,2,true):A.actions(st,false);
+    for(const a of acts){const r=A.apply(st,a);if(r.err)continue;const v=sc(r.s,dd-1,al,be,ply+1);
       if(mx){if(v>best)best=v;al=Math.max(al,v);}else{if(v<best)best=v;be=Math.min(be,v);}if(be<=al)break;}
     return best;};
   return ADB.deepen(cand,depth,lim,(a,dd,dl,alpha)=>{deadline=dl;const r=A.apply(s,a);if(r.err)return -1e9;
-    let v=sc(r.s,dd-1,-1e9,1e9);
-    if(a.sp==='trap')v+=8;else if(a.sp)v-=25;if(a.t==='slide')v-=40;return v+Math.random()*noise;})||cand[0];
+    let v=sc(r.s,dd-1,-1e9,1e9,1);
+    if(a.sp==='trap')v+=8;else if(a.sp)v-=(lv>=9?4:25);if(a.t==='slide')v-=(lv>=9?6:40);if(a.t==='skill')v-=6;   // a skill is used once: only when the search sees a real gain
+    return v+Math.random()*noise;})||cand[0];
 };
 function m0(s){return s.moveNo+1;}
 })(typeof globalThis!=='undefined'?globalThis:window);

@@ -2,17 +2,19 @@
 (function(G){
 const ADB=G.ADB; const PTS={w:1,k:2,r:3,u:1};
 const R=ADB.rune={};
-R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true});
+R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true,sweep:true});
 // "mirror bonus": the last stone stops in one of MY pockets and the pocket facing it (upper/lower) holds the same number of
-// stones (>= BONUS_MIN, and it is not a capture/heavy/bomb move) -> the combined point value of both pockets is added to my score.
+// stones (>= BONUS_MIN = 4, and it is not a capture/heavy/bomb move) -> the combined point value of both pockets is added to my score.
 // The stones stay on the board. Bonus points are NOT stones in the goal: they never give mana, so they can't power a skill.
-// (Simulation: ~0.8 triggers per random game, ~14% of all points; the winner changes in ~15% of random games.)
-const BONUS_MIN=2;
+const BONUS_MIN=4;   // equal stone counts needed (2 was almost every game; 4 is roughly one game in three or four)
+const BONUS_CAP=6;   // most points one mirror bonus can give. Simulation: without a cap the bonus was 20-35% of all points on big boards / against the AI; with 6 it stays at 8-14%
 R.bonusOn=s=>s.rules.bonus!==false;
+// "sweep": when the game ends, the stones still on a side go into that side owner's goal and count as points (standard mancala).
+R.sweepOn=s=>s.rules.sweep!==false;
 const cnt=s=>s.length;
 R.init=function(rules,seed,first,chars){
   const N=rules.N,K=rules.K,s={g:'rune',rules,N,K,rs:seed|0,turn:first,rev:0,over:false,winner:null,chars,
-    p:[[],[]],goal:['',''],mana:[0,0],bonus:[0,0],wall:null,last:null,log:[]};
+    p:[[],[]],goal:['',''],mana:[0,0],bonus:[0,0],swept:[0,0],wall:null,last:null,log:[]};
   const slots=[];for(let i=0;i<N;i++)for(let j=0;j<K;j++)slots.push([i,j]);
   const pick=()=>slots.splice(ADB.rint(s,slots.length),1)[0];
   const sp=[];
@@ -72,9 +74,11 @@ function core(s0,a,rec){
   const wall=(s.wall&&s.wall.seat===o&&false)?null:null;
   const myWall=(s.wall&&s.wall.seat===seat)?s.wall.c:-1; // wall that blocks me
   const total=2*s.N+2;const step=rev?-1:1;
-  // Sowing order: the stone that entered the pocket FIRST leaves first (stones[0]); the newest stone goes farthest.
-  // From the picked pocket the stones go one per hole, counter-clockwise: own holes -> own goal -> opponent holes (opponent goal is skipped).
+  // Sowing order: heavy (black) stones leave the pocket first; then the stones in the order they entered (oldest first), so the
+  // newest stone goes farthest. From the picked pocket the stones go one per hole, counter-clockwise:
+  // own holes -> own goal -> opponent holes (the opponent's goal is skipped).
   let stones=get(s,a.c);set(s,a.c,'');
+  stones=stones.split('').filter(t=>t==='k').join('')+stones.split('').filter(t=>t!=='k').join('');
   let c=a.c,lastC=c,lastSt='';
   const MAXF=24;   // frames kept for the animation (a huge pocket is animated for its first 24 stones only)
   const snap=(k,cell)=>{const d=[s.p[0].slice(),s.p[1].slice()];const rem=stones.slice(k);   // stones still in hand are shown in the source pocket
@@ -106,7 +110,7 @@ function core(s0,a,rec){
   if(R.bonusOn(s)&&!special&&!isGoal(s,c)){
     const up=get(s,c),dn=get(s,R.opp(s,c));
     if(ownPocket(s,seat,c)&&up.length>=BONUS_MIN&&up.length===dn.length){
-      let pts=0;for(const t of up+dn)pts+=PTS[t];
+      let pts=0;for(const t of up+dn)pts+=PTS[t];pts=Math.min(pts,BONUS_CAP);
       if(!s.bonus)s.bonus=[0,0];s.bonus[seat]+=pts;ev.push({e:'bonus',seat,c,n:up.length,pts});
     }
   }
@@ -118,6 +122,10 @@ function core(s0,a,rec){
   // end check
   if(R.pocketsEmpty(s,0)||R.pocketsEmpty(s,1)){
     // stones still left in the pockets are NOT collected and NOT scored: only the goals count
+    if(R.sweepOn(s)){const sw=[0,0],cnt=[0,0];
+      for(const sd of[0,1]){const left=s.p[sd].join('');for(const t of left)sw[sd]+=PTS[t];cnt[sd]=left.length;s.goal[sd]+=left;s.p[sd]=s.p[sd].map(()=>'');}
+      if(!s.swept)s.swept=[0,0];s.swept[0]+=sw[0];s.swept[1]+=sw[1];if(sw[0]||sw[1])ev.push({e:'sweep',pts:sw,n:cnt});
+    }
     s.over=true;const a0=R.score(s,0),a1=R.score(s,1);s.winner=a0===a1?-1:a0>a1?0:1;ev.push({e:'end'});
   }else if(!extra){
     s.turn=o; if(s.wall&&s.wall.seat===seat)s.wall=null; // wall that blocked me expires after my turn
@@ -126,7 +134,8 @@ function core(s0,a,rec){
 }
 R.apply=(s0,a)=>core(s0,a,null);
 R.applyT=(s0,a)=>core(s0,a,[]);   // same result, plus a 'sow' event holding the step-by-step frames
-R.byTime=s=>{const a0=R.score(s,0),a1=R.score(s,1);return a0===a1?-1:a0>a1?0:1;};
+R.byTime=s=>{const side=sd=>R.sweepOn(s)?s.p[sd].join('').split('').reduce((q,t)=>q+PTS[t],0):0;   // time is up: with the sweep rule the stones on a side count for its owner
+  const a0=R.score(s,0)+side(0),a1=R.score(s,1)+side(1);return a0===a1?-1:a0>a1?0:1;};
 R.forfeit=(s,seat)=>{const t=ADB.clone(s);t.over=true;t.winner=1-seat;return t;};
 // legal actions (for AI & validation UI). skills: include limited param set
 R.legal=function(s,withSkills){
@@ -145,7 +154,7 @@ R.legal=function(s,withSkills){
 R.eval=function(s,me){
   const d=R.score(s,me)-R.score(s,1-me);
   let side=0;for(const t of s.p[me].join(''))side+=PTS[t];for(const t of s.p[1-me].join(''))side-=PTS[t];
-  return d*3+side*0.08+(s.mana[me]-s.mana[1-me])*0.3;   // leftover stones are not scored at the end, so they weigh little
+  return d*3+side*(R.sweepOn(s)?0.3:0.08)+(s.mana[me]-s.mana[1-me])*0.3;   // with the sweep rule the stones on my side are (mostly) my points
 };
 R.ai=function(s,d){
   const lv=ADB.lv(d),me=s.turn;

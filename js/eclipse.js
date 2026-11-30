@@ -44,7 +44,7 @@ E.slides=function(s,seat){const out=[],n=s.n;
     for(const[dx,dy]of DIRS){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=n||ny>=n)continue;const j=ny*n+nx;if(s.o[j]===-1)out.push({from:i,to:j});}}return out;};
 E.check=function(s,a){
   if(s.over)return'over';const seat=s.turn;
-  if(a.t==='pass'){return E.hasAnyMove(s,seat)?'canmove':null;}
+  if(a.t==='pass'){return E.legalPlain(s,seat).length===0?null:'canmove';}   // skipping is allowed when no stone can be placed
   if(a.t==='move'){
     if(a.sp){if(!s.sp[seat][a.sp])return'sp';}
     if(a.sp==='g'){return E.ghostCells(s,seat).some(m=>m.pos===a.pos)?null:'ghost';}
@@ -109,10 +109,12 @@ function bombTick(s,seat,ev){
   const n=s.n;
   for(let i=0;i<n*n;i++){if(s.k[i]!=='b'||s.o[i]!==seat)continue;
     if(--s.bt[i]>0)continue;
-    const x=i%n,y=(i/n)|0;const hit=[];
+    const x=i%n,y=(i/n)|0;const hit=[],unlock=[];
     for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=n||ny>=n)continue;const j=ny*n+nx;
-      if(s.o[j]===1-seat&&s.k[j]!=='a'){s.o[j]=seat;hit.push(j);}}
-    s.k[i]='n';ev.push({e:'boom',pos:i,hit});}
+      if(s.o[j]!==1-seat)continue;
+      if(s.k[j]==='a'){s.k[j]='n';unlock.push(j);}      // the blast breaks an anchor's lock: it becomes an ordinary stone (it is not flipped by this blast)
+      else{s.o[j]=seat;hit.push(j);}}
+    s.k[i]='n';ev.push({e:'boom',pos:i,hit,unlock});}
 }
 function end(s,ev){advance(s,ev);}
 E.byTime=s=>{const c=E.counts(s);return c[0]===c[1]?-1:c[0]>c[1]?0:1;};
@@ -133,6 +135,96 @@ E.allActions=function(s,withExtra){
   }
   if(!out.length)out.push({t:'pass'});
   return out;};
+// ---- strong CPU (levels 7-10): fast board search, plain moves + anchors ----
+// The ordinary search copies the whole state for every move (slow, so it only looked ~4-5 moves ahead). This one plays on a flat
+// array with make / unmake, looks much deeper, evaluates corners, mobility, frontier and edge stability, and at the end of the game
+// (few empty cells) it reads the game out to the last move and plays the exact best move. Bombs / ghosts are not part of this
+// search (a live bomb or ghost on the board sends us back to the ordinary search).
+const FD=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function mkBoard(s){const n=s.n,N=n*n,o=new Int8Array(N),a=new Uint8Array(N);for(let i=0;i<N;i++){o[i]=s.o[i];a[i]=s.k[i]==='a'?1:0;}
+  const ord=[];for(let i=0;i<N;i++)ord.push(i);ord.sort((p,q)=>W(n,q%n,(q/n)|0)-W(n,p%n,(p/n)|0));
+  return{n,N,o,a,ord};}
+function hasFlip(B,seat,pos){const n=B.n,o=B.o,a=B.a,x=pos%n,y=(pos/n)|0;
+  for(let d=0;d<8;d++){let cx=x+FD[d][0],cy=y+FD[d][1],k=0;
+    while(cx>=0&&cy>=0&&cx<n&&cy<n){const i=cy*n+cx,v=o[i];if(v===1-seat&&!a[i]){k++;cx+=FD[d][0];cy+=FD[d][1];continue;}
+      if(v===seat&&k>0)return true;break;}}
+  return false;}
+function genMoves(B,seat){const out=[];const o=B.o,ord=B.ord;for(let q=0;q<ord.length;q++){const i=ord[q];if(o[i]===-1&&hasFlip(B,seat,i))out.push(i);}return out;}
+function countMoves(B,seat){let c=0;const o=B.o;for(let i=0;i<B.N;i++)if(o[i]===-1&&hasFlip(B,seat,i))c++;return c;}
+const FS=new Int16Array(1<<15);let FSP=0;
+function play(B,seat,pos){const n=B.n,o=B.o,a=B.a,x=pos%n,y=(pos/n)|0,base=FSP;
+  for(let d=0;d<8;d++){let cx=x+FD[d][0],cy=y+FD[d][1],k=0,closed=false;const st=FSP;
+    while(cx>=0&&cy>=0&&cx<n&&cy<n){const i=cy*n+cx,v=o[i];
+      if(v===1-seat&&!a[i]){FS[FSP++]=i;k++;cx+=FD[d][0];cy+=FD[d][1];continue;}
+      if(v===seat&&k>0)closed=true;break;}
+    if(!closed)FSP=st;}
+  for(let k=base;k<FSP;k++)o[FS[k]]=seat;o[pos]=seat;return base;}
+function undo(B,seat,pos,base){for(let k=base;k<FSP;k++)B.o[FS[k]]=1-seat;B.o[pos]=-1;FSP=base;}
+function discs(B){let a=0,b=0;const o=B.o;for(let i=0;i<B.N;i++){if(o[i]===0)a++;else if(o[i]===1)b++;}return[a,b];}
+// value for `me` (bigger = better)
+function evalFast(B,me){
+  const n=B.n,N=B.N,o=B.o,a=B.a;let pos=0,fr=0,empt=0,dm=0,dop=0;
+  for(let i=0;i<N;i++){const v=o[i];if(v===-1){empt++;continue;}if(v!==0&&v!==1)continue;
+    const x=i%n,y=(i/n)|0,sg=v===me?1:-1;if(sg>0)dm++;else dop++;
+    const ex=x<n-1-x?x:n-1-x,ey=y<n-1-y?y:n-1-y;let w;
+    if(ex===0&&ey===0)w=100;
+    else{const cv=o[(y<n/2?0:n-1)*n+(x<n/2?0:n-1)];
+      if(ex+ey===1)w=cv===-1?-28:(cv===v?10:-5);
+      else if(ex===1&&ey===1)w=cv===-1?-50:(cv===v?6:-4);
+      else if(ex===0||ey===0)w=8;else if(ex===1||ey===1)w=-4;else w=1;}
+    if(a[i])w=w*1.4+8;pos+=sg*w;
+    for(let d=0;d<8;d++){const nx=x+FD[d][0],ny=y+FD[d][1];if(nx>=0&&ny>=0&&nx<n&&ny<n&&o[ny*n+nx]===-1){fr+=sg;break;}}}
+  // edge stability: discs in an unbroken run along an edge starting at an owned corner
+  let stab=0;const C=[[0,1,0,n],[n-1,-1,0,n],[N-n,1,0,n],[N-1,-1,0,n],[0,n,0,n],[N-n,-n,0,n],[n-1,n,0,n],[N-1,-n,0,n]];
+  for(const[st,step]of C){const v=o[st];if(v!==0&&v!==1)continue;const own=v;let i=st,k=0;while(k<n&&o[i]===own){k++;i+=step;}stab+=(own===me?1:-1)*k;}
+  const t=empt/(N-4);const m1=countMoves(B,me),m2=countMoves(B,1-me);
+  const mob=m1+m2===0?0:100*(m1-m2)/(m1+m2+2);
+  return pos*(0.55+0.45*t)+stab*7+mob*(0.5+0.9*t)-fr*(1.5+2.5*t)+(dm-dop)*(0.1+3*(1-t)*(1-t));}
+let NODES=0,DL=0;
+function nega(B,seat,depth,alpha,beta,passed){
+  if((++NODES&2047)===0&&Date.now()>DL)throw ADB.TIMEUP;
+  if(depth<=0)return evalFast(B,seat);
+  const mv=genMoves(B,seat);
+  if(!mv.length){if(passed){const[a,b]=discs(B);const d=seat===0?a-b:b-a;return d>0?9000+d:d<0?-9000+d:0;}return-nega(B,1-seat,depth-1,-beta,-alpha,true);}
+  let best=-1e9;
+  for(const pos of mv){const bs=play(B,seat,pos);const v=-nega(B,1-seat,depth-1,-beta,-alpha,false);undo(B,seat,pos,bs);
+    if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break;}
+  return best;}
+// exact result (disc difference) to the end of the game
+function solve(B,seat,alpha,beta,passed){
+  if((++NODES&2047)===0&&Date.now()>DL)throw ADB.TIMEUP;
+  const mv=genMoves(B,seat);
+  if(!mv.length){if(passed){const[a,b]=discs(B);return seat===0?a-b:b-a;}return-solve(B,1-seat,-beta,-alpha,true);}
+  let best=-1e9;
+  for(const pos of mv){const bs=play(B,seat,pos);const v=-solve(B,1-seat,-beta,-alpha,false);undo(B,seat,pos,bs);
+    if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break;}
+  return best;}
+function strongAI(s,lv){
+  const me=s.turn,n=s.n,N=n*n;
+  for(let i=0;i<N;i++)if(s.k[i]==='b'||s.k[i]==='g')return null;
+  const B=mkBoard(s);const root=genMoves(B,me);if(!root.length)return null;
+  let empt=0;for(let i=0;i<N;i++)if(B.o[i]===-1)empt++;
+  const lim=(lv>=10?2600:lv>=9?1600:lv>=8?1000:650)*ADB.AI_SCALE,maxD=lv>=10?14:lv>=9?11:lv>=8?9:7,endAt=lv>=10?14:lv>=9?12:lv>=8?10:8;
+  const t0=Date.now();let best=root[0],scores=new Map(root.map(p=>[p,0]));let order=root.slice();
+  // 1. iterative deepening (about 45% of the time when an exact finish is still to come)
+  DL=t0+lim*(empt<=endAt+2?0.45:1);NODES=0;FSP=0;
+  try{for(let d=1;d<=maxD;d++){let bv=-1e9,bm=null;const sc=new Map();
+      for(const pos of order){const bs=play(B,me,pos);const v=-nega(B,1-me,d-1,-1e9,-bv,false);undo(B,me,pos,bs);sc.set(pos,v);if(v>bv){bv=v;bm=pos;}}
+      best=bm;scores=sc;order=[...sc.keys()].sort((p,q)=>sc.get(q)-sc.get(p));}}
+  catch(e){FSP=0;if(e!==ADB.TIMEUP)throw e;}
+  // 2. exact reading of the endgame
+  if(empt<=endAt){DL=t0+lim;
+    try{let bv=-1e9,bm=null;for(const pos of order){const bs=play(B,me,pos);const v=-solve(B,1-me,-1e9,-bv,false);undo(B,me,pos,bs);if(v>bv){bv=v;bm=pos;}}if(bm!=null)best=bm;}
+    catch(e){FSP=0;if(e!==ADB.TIMEUP)throw e;}}
+  FSP=0;
+  // 3. an anchor (a stone that cannot be flipped) in a corner is worth its cost; judged by the same search
+  let act={t:'move',pos:best};
+  if(lv>=8&&s.sp[me].a){
+    DL=Infinity;NODES=-1e9;let bestV=scores.get(best)||0;
+    try{for(const m of root){const x=m%n,y=(m/n)|0;if(W(n,x,y)<40)continue;const r=E.apply(s,{t:'move',pos:m,sp:'a'});if(r.err)continue;
+      const B2=mkBoard(r.s);const v=-nega(B2,1-me,4,-1e9,1e9,false)+25;if(v>bestV+10){bestV=v;act={t:'move',pos:m,sp:'a'};}}}catch(e){if(e!==ADB.TIMEUP)throw e;}
+  }
+  return act;}
 const aiCore=function(s,d){
   const lv=ADB.lv(d),me=s.turn;const plain=E.allActions(s,false);
   const pRand=[.85,.65,.45,.25,.08,0,0,0,0,0][lv-1],noise=[10,7,5,3,1,0,0,0,0,0][lv-1];
@@ -163,7 +255,13 @@ const aiCore=function(s,d){
 // Sion can still "move" with the slide skill even when no stone can be placed, so a plain pass is illegal then.
 // If the core search ended up with a pass that the rules refuse, play the best slide instead.
 E.ai=function(s,d){
-  const a=aiCore(s,d);
+  const lv=ADB.lv(d);let a=null;
+  if(lv>=7){a=strongAI(s,lv);
+    if(a&&lv>=4&&s.sk[s.turn]){const me=s.turn,k=s.chars[me];let sa=null;                 // the same skill rules as the ordinary search
+      if(k==='chrono'&&E.check(s,{t:'skill',k})===null&&Math.random()<0.25)sa={t:'skill',k};
+      if(k==='nox'){let bp=-1,bw=-99;for(let i=0;i<s.n*s.n;i++){if(E.check(s,{t:'skill',k,pos:i})===null){const w=W(s.n,i%s.n,(i/s.n)|0);if(w>bw){bw=w;bp=i;}}}if(bp>=0&&bw>=6)sa={t:'skill',k,pos:bp};}
+      if(sa)return sa;}}
+  if(!a)a=aiCore(s,d);
   if(a&&a.t==='pass'&&E.check(s,a)){
     const me=s.turn;let bm=null,bv=-1e9;
     for(const m of E.slides(s,me)){const act={t:'skill',k:s.chars[me],from:m.from,to:m.to};

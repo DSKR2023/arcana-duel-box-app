@@ -1,6 +1,7 @@
 // Publishes an update:  version +1  ->  build the Web version into docs/  ->  git commit  ->  git push.
 // GitHub Pages serves the docs/ folder, so after the push the new version goes live in a minute or two, and phones that have the
 // app installed see "new version available" and can update from the title screen / settings.
+//   Voices are NOT published unless you add --with-voice (they would be downloadable by anyone).
 //   node tools/publish.js [--message "what changed"] [--trailer "Co-Authored-By: ..."] [--no-bump] [--dry-run]
 // (Normally run through update_web.bat.)  First-time setup of the repository: node tools/github_setup.js
 const {spawnSync}=require('child_process');
@@ -23,22 +24,28 @@ const owner=m&&m[1],repo=m&&m[2];
 const branch=out(git('rev-parse','--abbrev-ref','HEAD'))||'main';
 
 const oldBuild=V.readBuild();
-const nextBuild=flag('no-bump')?oldBuild:oldBuild+1;
+// if the version number was already raised by hand (version.json is ahead of what is published), publish THAT number instead of adding one more
+let pubBuild=0;try{pubBuild=JSON.parse(out(git('show','HEAD:docs/version.json'))).build||0;}catch(e){}
+const aheadAlready=oldBuild>pubBuild;
+const noBump=flag('no-bump')||aheadAlready;
+const nextBuild=noBump?oldBuild:oldBuild+1;
 let nextVer;try{nextVer=V.display(nextBuild);}catch(e){die(e.message);}
 console.log(`\nCurrent version : ${V.display(oldBuild)} (build ${oldBuild})`);
-console.log(`New version     : ${nextVer} (build ${nextBuild})${flag('no-bump')?'  [--no-bump]':''}`);
+console.log(`New version     : ${nextVer} (build ${nextBuild})${flag('no-bump')?'  [--no-bump]':aheadAlready?'  [already ahead of the published build '+pubBuild+': no extra bump]':''}`);
 console.log(`Repository      : ${owner?owner+'/'+repo:url}  (branch ${branch})`);
 if(flag('dry-run')){
   const tmp=path.join(root,'dist','_dryrun');
-  const b=run(process.execPath,[path.join('tools','build_web.js'),'--out',tmp],{stdio:'inherit'});
+  const b=run(process.execPath,[path.join('tools','build_web.js'),'--out',tmp,...(flag('with-voice')?[]:['--no-voice'])],{stdio:'inherit'});
   fs.rmSync(tmp,{recursive:true,force:true});
   console.log(b.status===0?'\nDry run OK: the build checks pass. Nothing was changed, committed or pushed.':'\nDry run: the build checks FAILED (see above).');
   process.exit(b.status===0?0:1);
 }
 
 // 1. bump + build (restore the old version if the build fails)
-try{if(!flag('no-bump'))V.apply(nextBuild);}catch(e){die(e.message);}
-const b=run(process.execPath,[path.join('tools','build_web.js'),'--out','docs'],{stdio:'inherit'});
+try{if(!noBump)V.apply(nextBuild);}catch(e){die(e.message);}
+// the public build leaves the voices OUT (so nobody can download them) unless you explicitly pass --with-voice
+const withVoice=flag('with-voice');
+const b=run(process.execPath,[path.join('tools','build_web.js'),'--out','docs',...(withVoice?[]:['--no-voice'])],{stdio:'inherit'});
 if(b.status!==0){try{V.apply(oldBuild);}catch(e){}die('The build failed, so nothing was published (version restored to '+V.display(oldBuild)+').');}
 
 // 2. commit

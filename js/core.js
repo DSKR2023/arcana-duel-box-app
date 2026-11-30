@@ -3,11 +3,18 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.002';
-ADB.BUILD = 2;
+ADB.VERSION = '0.0.008';
+ADB.BUILD = 8;
 // Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
-// tools/github_setup.js writes it; change it here if the repository moves.
-ADB.SITE = 'https://dskr2023.github.io/arcana-duel-box/';
+// Change it here (and tools/site_config.json) if the site moves.
+ADB.SITE = 'https://arcana-duel-box.vercel.app/play/';
+// GitHub project that holds the PC releases (the exe looks here for a newer version).
+ADB.REPO = 'DSKR2023/arcana-duel-box-app';
+// Optional TURN relay servers, used only when two devices cannot connect directly (strict NATs, some mobile data / school / company networks).
+// Put iceServers entries here, e.g. [{urls:['turn:turn.example.com:3478','turns:turn.example.com:443?transport=tcp'],username:'...',credential:'...'}]
+// (or set localStorage 'adb.turn' to the same JSON array). Empty = no relay. Free TURN accounts: metered.ca, Cloudflare Realtime TURN.
+// Note: credentials written here are public in the published site.
+ADB.TURN = [];
 ADB.CHARS = {
   chrono:{bio:'時間操作を得意とする、冷静な魔導士。計算が崩れると少し焦ってしまう。',id:'chrono',name:'クロノ',role:'時間魔導士',age:19,h:176,color:'#6aa7ff',line:'次の一手で、時間を取り戻す。',
     skills:{rune:['逆行の針','その手の配布方向を反転'],eclipse:['時間巻き戻し','相手の直前の通常石を1つ消す'],fallen:['リワインド・リンク','固定済み導線1つを90°回転'],astral:['クロノス・ディレイ','自分の寿命を2手延長し相手の最古を消す']}},
@@ -53,8 +60,9 @@ ADB.LEVELS=[
 ADB.LEVEL_HINT={rune:'ミスの確率と、何手先まで読むかが変わります。',eclipse:'ミスの確率と、何手先まで読むかが変わります。',astral:'ミスの確率と、何手先まで読むかが変わります。',fallen:'ミスの確率・読みの深さ・操作の速さが変わります。'};
 // iterative deepening: finish depth 1, 2, 3 ... until the time budget is gone; a half-finished depth is thrown away.
 ADB.TIMEUP={timeup:true};
+ADB.AI_SCALE=1;   // multiplies every CPU thinking time (the head-to-head tests use a small value to run fast)
 ADB.deepen=function(cand,maxD,lim,scoreFn){
-  const t0=Date.now();let best=cand[0],order=cand.slice();
+  lim*=ADB.AI_SCALE;const t0=Date.now();let best=cand[0],order=cand.slice();
   for(let dd=1;dd<=maxD;dd++){let bv=-1e9,bb=null;const vals=[];
     try{for(const a of order){const v=scoreFn(a,dd,dd===1?Infinity:t0+lim,bv);vals.push([a,v]);if(v>bv){bv=v;bb=a;}}}
     catch(e){if(e!==ADB.TIMEUP)throw e;break;}

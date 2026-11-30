@@ -10,7 +10,7 @@ RP.describe=function(g,prev,a,r,seat){
     t=`穴${i+1}の${ev.filter(e=>e.e==='drop').length}個を配布`;
     if(a.sk)t=`【${ADB.CHARS[prev.chars[seat]].skills.rune[0]}】`+t;
     for(const e of ev){if(e.e==='extra')t+=' → ゴールに入り再行動';else if(e.e==='capture')t+=` → 自陣の空穴に止まり${e.n}個を捕獲`;else if(e.e==='heavy')t+=' → 黒石を対面へ移動';else if(e.e==='bonus')t+=` → ミラーボーナス!上下の穴が${e.n}個でそろい +${e.pts}点`;
-      else if(e.e==='bomb')t+=` → 赤石が相手穴で爆発、${e.n}個を消去`;else if(e.e==='sion')t+=' → 1石を自陣へ移動';else if(e.e==='end')t+=' → 終局(盤上に残った石は得点に数えない)';}
+      else if(e.e==='bomb')t+=` → 赤石が相手穴で爆発、${e.n}個を消去`;else if(e.e==='sion')t+=' → 1石を自陣へ移動';else if(e.e==='sweep')t+=` → 残った石を持ち主のゴールへ(P1 +${e.pts[0]}点・P2 +${e.pts[1]}点)`;else if(e.e==='end')t+=(R.sweepOn(prev)?' → 終局':' → 終局(盤上に残った石は得点に数えない)');}
     return t+`(得点 ${R.score(s,0)}-${R.score(s,1)})`;}
   if(g==='eclipse'){const E=ADB.eclipse,n=prev.n;const cn=E.counts(s);const tail=`(P1 ${cn[0]} - P2 ${cn[1]})`;
     if(a.t==='pass')return'パス(置ける場所がない)';
@@ -18,7 +18,7 @@ RP.describe=function(g,prev,a,r,seat){
       return`【戦術移動】${pn(a.from%n,(a.from/n)|0)}→${pn(a.to%n,(a.to/n)|0)}`+tail;}
     const pl=ev.find(e=>e.e==='place');const sp={b:'爆弾',a:'アンカー',g:'ゴースト'}[a.sp]||'';
     t=`${sp?sp+'を':''}${pn(a.pos%n,(a.pos/n)|0)}に置き、${pl?pl.flips.length:0}個を反転`;
-    const bm=ev.find(e=>e.e==='boom');if(bm)t+=` → 爆弾が起爆、${bm.hit.length}個を自色へ`;
+    const bm=ev.find(e=>e.e==='boom');if(bm)t+=` → 爆弾が起爆、${bm.hit.length}個を自色へ`+(bm.unlock&&bm.unlock.length?`・アンカー${bm.unlock.length}個の鍵が解除(普通の石に)`:'');
     if(a.t==='skill'&&a.k==='sion')t='';return t+tail;}
   if(g==='astral'){const n=prev.n,P=p=>pn(p%n,(p/n)|0),sym=seat===0?'○':'×';
     if(a.t==='pass')return'パス(動ける手がない)';
@@ -52,7 +52,8 @@ RP.explain=function(room,res,hist){
     const cnt=s=>{const c={w:0,k:0,r:0,u:0};for(const ch of last.goal[s])c[ch]++;return c;};
     head=w===-1?`同点(${sc[0]}点)のため引き分けです。`:byReason()||`ゴール内の石の得点${last.bonus&&(last.bonus[0]||last.bonus[1])?'とミラーボーナス':''}の合計で ${wn} が ${sc[w]}点 対 ${sc[1-w]}点 と上回りました(${sc[w]-sc[1-w]}点差)。`;
     for(const s of[0,1]){const c=cnt(s),b=last.bonus?last.bonus[s]:0;L.push(`${names[s]}の得点:白${c.w}×1 + 黒${c.k}×2 + 赤${c.r}×3 + 青${c.u}×1`+(b?` + ミラーボーナス${b}`:'')+` = ${sc[s]}点`);}
-    {const left=[0,1].map(sd=>last.p[sd].join('').length);if(left[0]+left[1])L.push(`終局時に盤上へ残った石(${names[0]}側${left[0]}個・${names[1]}側${left[1]}個)は得点に数えていません`);}
+    if(last.swept&&(last.swept[0]||last.swept[1]))L.push(`終局時に残った石は、それぞれの側の持ち主のゴールに入りました(${names[0]}側 +${last.swept[0]}点・${names[1]}側 +${last.swept[1]}点)`);
+    else{const left=[0,1].map(sd=>last.p[sd].join('').length);if(left[0]+left[1])L.push(`終局時に盤上へ残った石(${names[0]}側${left[0]}個・${names[1]}側${left[1]}個)は得点に数えていません`);}
     for(const s of[0,1]){const mine=ev.filter(e=>e._seat===s);const caps=mine.filter(e=>e.e==='capture');
       L.push(`${names[s]}:手数${hist.filter(e=>e.seat===s&&e.ev).length}・再行動${mine.filter(e=>e.e==='extra').length}回・捕獲${caps.length}回(${caps.reduce((a,e)=>a+e.n,0)}個)・爆弾で消した石${mine.filter(e=>e.e==='bomb').reduce((a,e)=>a+e.n,0)}個`+(last.rules.bonus!==false?`・ミラーボーナス${mine.filter(e=>e.e==='bonus').length}回(${mine.filter(e=>e.e==='bonus').reduce((a,e)=>a+e.pts,0)}点)`:'')+`・スキル${mine.filter(e=>e.e==='skill').length}回`);}
     if(w>=0){let best=null;for(let i=1;i<hist.length;i++){const a=hist[i-1].s,b=hist[i].s;if(!b||hist[i].seat!==w)continue;const gain=(R.score(b,w)-R.score(b,1-w))-(R.score(a,w)-R.score(a,1-w));if(!best||gain>best.gain)best={i,gain};}

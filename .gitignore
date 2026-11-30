@@ -11,3 +11,9 @@ ArcanaDuelBox_single.html
 .vscode/
 Thumbs.db
 .DS_Store
+
+# voice files: kept on this PC; the public build leaves them out
+/voice/
+
+# the old GitHub Pages build: the site now lives on Vercel (see tools/deploy_site.js)
+/docs/

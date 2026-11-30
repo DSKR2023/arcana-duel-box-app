@@ -1,0 +1,17 @@
+/* ARCANA DUEL BOX - second stylesheet: pause menu, rock-paper-scissors, mode preview (kept separate from css/style.css) */
+.pausebox{gap:10px}.pausebox .btn{width:100%}.pausebox h3{text-align:center;margin:0}
+.pausebtn{margin-left:6px}
+.firstmodal{z-index:75}.pausemodal{z-index:78}
+.jkrow{display:flex;gap:10px;justify-content:center;align-items:stretch;flex-wrap:wrap}
+.jkcard{flex:1 1 110px;min-width:96px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px;font-size:15px}
+.jkface{font-size:44px;line-height:1}.jkface.big{font-size:64px}
+.jkcard:hover:not(:disabled){transform:translateY(-4px);border-color:var(--gold2)}
+.jkrow.reveal{align-items:center;gap:18px}.jkside{text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}.jkvs{font-weight:800;color:var(--gold2);font-size:22px}
+
+/* mode select preview */
+.modecard.sel{border-color:var(--gold2);box-shadow:0 0 0 2px #c9a24a55}
+.modepv{margin-top:4px}.pvhead{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+.pvscreen{border:2px solid #3b4a6b;border-radius:12px;background:#0b1220;padding:8px;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:560px;width:100%;margin:0 auto;overflow:hidden}
+.pvtop{display:flex;align-items:center;gap:8px;font-size:13px}.pvtop img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 8%;border:1px solid #3b4a6b}
+.pvvs{color:var(--gold2);font-weight:800}.pvchip{margin-left:auto;font-size:12px;border:1px solid var(--gold2);border-radius:999px;padding:2px 9px;color:var(--gold2)}
+.pvstage{max-height:300px;overflow:hidden}.pvcap{text-align:center;font-size:13px;color:var(--tx2)}

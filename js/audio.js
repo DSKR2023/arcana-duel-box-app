@@ -21,7 +21,7 @@ const Aud=ADB.snd={ctx:null,vb:ADB.store.get('vbgm',0.5),vs:ADB.store.get('vse',
     if(this.ctx.state==='suspended')this.ctx.resume();return true;}catch(e){return false;}},
   apply(){if(!this.ctx)return;const m=this.muted?0:1,t=this.ctx.currentTime;this.bg.gain.setTargetAtTime(this.vb*0.55*m,t,0.05);this.se.gain.setTargetAtTime(this.vs*0.9*m,t,0.05);},
   setVol(k,v){if(k==='bgm'){this.vb=v;ADB.store.set('vbgm',v);}else{this.vs=v;ADB.store.set('vse',v);}this.apply();},
-  setMute(m){this.muted=m;ADB.store.set('mute',m);this.apply();},
+  setMute(m){this.muted=m;ADB.store.set('mute',m);this.apply();if(ADB.voice)ADB.voice.sync();},
   tone(f,d,ty,g,t,o){const c=this.ctx;if(!c)return;o=o||{};const osc=c.createOscillator(),gn=c.createGain();osc.type=ty||'sine';osc.frequency.setValueAtTime(f,t);
     if(o.to)osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.to),t+d);gn.gain.setValueAtTime(0.0001,t);gn.gain.exponentialRampToValueAtTime(Math.max(0.0003,g),t+(o.att||0.006));
     gn.gain.exponentialRampToValueAtTime(0.0001,t+d);osc.connect(gn);gn.connect(o.dest||this.se);osc.start(t);osc.stop(t+d+0.05);},

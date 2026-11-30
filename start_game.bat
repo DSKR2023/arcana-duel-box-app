@@ -16,6 +16,8 @@ start "" "node_modules\electron\dist\electron.exe" "%~dp0."
 exit /b 0
 
 :run_browser
+where node >nul 2>nul
+if not errorlevel 1 start "ARCANA voice sync" /min node tools\voice_sync.js --watch
 set "URL=%~dp0index.html"
 set "URL=file:///%URL:\=/%"
 set "BROWSER="

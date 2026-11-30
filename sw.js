@@ -1,12 +1,13 @@
 // ARCANA DUEL BOX service worker: lets the game be installed and played offline.
 // Strategy: pictures/icons come from the cache first; code/pages try the network first (so updates arrive) and fall back to the cache.
 // VERSION is written by tools/version.js (it equals ADB.VERSION in js/core.js): do not edit by hand. Old caches are deleted on activate.
-const VERSION='0.0.002',CACHE='adb-'+VERSION;
+const VERSION='0.0.008',CACHE='adb-'+VERSION;
 const CORE=[
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
+  'css/ui2.css',
   'js/core.js',
   'js/audio.js',
   'js/rune.js',
@@ -20,6 +21,8 @@ const CORE=[
   'js/ui_fallen.js',
   'js/replay.js',
   'js/anim.js',
+  'js/first.js',
+  'js/voice.js',
   'js/cutin.js',
   'js/demo.js',
   'js/net.js',
@@ -70,6 +73,7 @@ const timeout=(ms)=>new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;
   const u=new URL(r.url);if(u.origin!==location.origin)return;
+  if(r.headers.has('range')||/\/voice\//.test(u.pathname))return;   // voices (audio, range requests) go straight to the network / the browser's own cache
   const media=/\/(assets|icons)\//.test(u.pathname);
   e.respondWith((async()=>{
     const c=await caches.open(CACHE);

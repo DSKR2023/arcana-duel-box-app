@@ -27,10 +27,29 @@ const missing=need.filter(f=>!inSw(f));
 if(missing.length)fail('sw.js does not precache these files (add them to CORE/ASSETS in sw.js): '+missing.join(', '));
 for(const f of need)if(!fs.existsSync(path.join(root,f)))fail('missing file: '+f);
 
+// ---- voices: refresh voice/ from the voice folder (if it exists on this PC), then ship whatever voice/ holds ----
+// --no-voice : leave the voices out of this build (used for the public GitHub Pages build, so nobody can download them)
+// --full-voice : ship the voice files as they are (default: slim mono 24kHz copies made by tools/voice_slim.py, about 1/3 of the size)
+const noVoice=process.argv.includes('--no-voice');
+if(!noVoice)try{require('./voice_sync').sync(null,'voice',true);}catch(e){console.log('(voice sync skipped: '+e.message+')');}
+
 // ---- copy ----
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 const cp=(rel)=>{const s=path.join(root,rel),d=path.join(out,rel);fs.mkdirSync(path.dirname(d),{recursive:true});fs.cpSync(s,d,{recursive:true});};
 ['index.html','sw.js','manifest.webmanifest','version.json','css','js','assets','icons'].forEach(cp);
+if(noVoice)console.log('voices: NOT included (--no-voice)');
+else if(fs.existsSync(path.join(root,'voice/manifest.js'))){
+  let slim=false;
+  if(!process.argv.includes('--full-voice')){
+    const py=['python','py','python3'];
+    for(const c of py){
+      const r=require('child_process').spawnSync(c,[path.join(__dirname,'voice_slim.py'),path.join(root,'voice'),path.join(out,'voice'),'--cache',path.join(root,'dist','_voice_slim_cache')],{encoding:'utf8'});
+      if(r.status===0){slim=true;console.log((r.stdout||'').trim());break;}
+    }
+    if(!slim)console.log('(voice slimming skipped: python + soundfile + librosa not available; copying the voice files as they are)');
+  }
+  if(!slim)cp('voice');
+}
 const readme=path.join(root,'tools','web_README.txt');
 if(fs.existsSync(readme))fs.copyFileSync(readme,path.join(out,'README.txt'));
 fs.writeFileSync(path.join(out,'.nojekyll'),'');   // GitHub Pages: serve the files as they are

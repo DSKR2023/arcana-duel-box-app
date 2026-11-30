@@ -46,18 +46,30 @@ A.play=function(o){
   }
   let T=LEAD+(n-1)*STEP+FLY+POST;
   const sp=ev.find(e=>e.e==='capture'||e.e==='heavy'||e.e==='bomb');
-  if(sp){
+  if(sp&&sp.e==='capture'){
+    // flash the two pockets, then the captured stones fly into the goal one by one (they leave the pockets as they fly)
+    at(T,()=>{c.fx={flash:[sp.c,opp(sp.c)],kind:'cap'};S.play('capture');o.render();});T+=Math.round(FXMS*0.55);
+    const lf=fr[n],take=cell=>lf.p[cell<N?0:1][cell<N?cell:cell-N-1]||'';
+    const stones=[...take(sp.c)].map(ch=>({ch,from:sp.c})).concat([...take(opp(sp.c))].map(ch=>({ch,from:opp(sp.c)})));
+    const gcell=so.seat===0?N:2*N+1,gs=so.seat;
+    at(T-1,()=>{c.view=Object.assign({},c.view,{p:[c.view.p[0].slice(),c.view.p[1].slice()],goal:c.view.goal.slice()});});
+    stones.forEach((st,i)=>{const t0=T+i*110;
+      at(t0,()=>{const sd=st.from<N?0:1,ix=st.from<N?st.from:st.from-N-1;c.view.p[sd][ix]=c.view.p[sd][ix].slice(1);c.fx=null;o.render();fly(st.ch,st.from,gcell,FLY);});
+      at(t0+FLY,()=>{c.view.goal[gs]+=st.ch;c.fx={pulse:[gcell]};S.play('goal');o.render();});});
+    T+=stones.length*110+FLY;
+  }else if(sp){
     at(T,()=>{
-      if(sp.e==='capture'){c.fx={flash:[sp.c,opp(sp.c)],kind:'cap'};S.play('capture');}
-      else if(sp.e==='heavy'){c.fx={flash:[sp.c,sp.to],kind:'heavy'};S.play('heavy');}
+      if(sp.e==='heavy'){c.fx={flash:[sp.c,sp.to],kind:'heavy'};S.play('heavy');}
       else{c.fx={boom:sp.c};S.play('boom');}
       o.render();});
     T+=FXMS;
   }
+  const swp=ev.find(e=>e.e==='sweep');
   at(T,()=>{c.view=null;c.fx=null;o.render();});          // the real (resolved) board
+  if(swp){at(T+120,()=>{c.fx={pulse:[N,2*N+1]};S.play('goal');ADB.toast(`残りの石を、持ち主のゴールへ回収:${who(0)} +${swp.pts[0]}点 / ${who(1)} +${swp.pts[1]}点`);o.render();});T+=700;}
   const sion=ev.find(e=>e.e==='sion');if(sion){at(T+40,()=>S.play('swap'));T+=200;}
   const bon=ev.find(e=>e.e==='bonus');
-  if(bon){at(T+120,()=>{c.fx={flash:[bon.c,opp(bon.c)],kind:'bonus'};S.play('mana',0,0);ADB.toast(`${who(bon.seat)}にミラーボーナス! 上下の穴がそろって +${bon.pts}点`);o.render();});T+=FXMS;}
+  if(bon){at(T+120,()=>{c.fx={flash:[bon.c,opp(bon.c)],kind:'bonus'};S.play('mana',0,0);ADB.toast(`${who(bon.seat)}にミラーボーナス! 上下の穴がそろって +${bon.pts}点(石はそのまま残ります)`);o.render();});T+=FXMS;}
   if(ev.find(e=>e.e==='extra')&&!ev.find(e=>e.e==='end')){at(T+60,()=>{S.play('extra');ADB.toast(`${who(so.seat)}はゴールに入ったので、もう一度!`);});T+=250;}
   T+=120;c.endAt=Date.now()+T;
   at(T,()=>{A.cur=null;o.render();if(o.done)o.done();});

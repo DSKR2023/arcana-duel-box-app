@@ -1,12 +1,15 @@
 // Electron entry point: opens index.html in a desktop window (used by "npm start" and by the packaged exe)
 // Invite links for the desktop app look like  arcanaduel://j/K7QM2XJ9PA : the browser asks "open ARCANA DUEL BOX?", this app starts
 // (or comes to the front) and joins that room by itself.
-const { app, BrowserWindow, Menu } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
 // P2P: let two PCs on the same network see each other's real IPs (Chromium hides them behind mDNS names by default)
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
 // BGM: allow audio to start without a prior click inside the window
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// voices: copy new files from the voice folder into voice/ while the app runs (the game re-reads the list every ~20 s)
+try { require('./tools/voice_sync').watch(); } catch (e) { /* no voice folder here: the game just stays silent */ }
 
 const PROTO = 'arcanaduel';
 let win = null, pendingRoom = null;
@@ -32,6 +35,8 @@ function createWindow() {
   win = new BrowserWindow({ width: 1280, height: 800, minWidth: 360, minHeight: 520, backgroundColor: '#0b1220', autoHideMenuBar: true, title: 'ARCANA DUEL BOX',
     webPreferences: { contextIsolation: true, sandbox: true } });
   win.on('closed', () => { win = null; });
+  // links to web pages (e.g. the download page of a newer version) open in the normal browser
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//i.test(url)) { shell.openExternal(url); return { action: 'deny' }; } return { action: 'allow' }; });
   if (pendingRoom) { win.loadFile('index.html', { hash: 'j=' + pendingRoom }); pendingRoom = null; }
   else win.loadFile('index.html');
 }

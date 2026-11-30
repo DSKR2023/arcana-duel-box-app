@@ -9,8 +9,15 @@ const PAL={
  sion:[{a:'#0d9a68',b:'#62ffc4',ink:'#03281c'},{a:'#c2179a',b:'#ff86e4',ink:'#3a0430'}]};
 const Q=[];let busy=false;
 ADB.cutin={PAL,
-  show(o){Q.push(o);if(!busy)next();},
+  show(o){if(o&&o.compact){compact(o);return;}Q.push(o);if(!busy)next();},
   palette(char,alt){const p=PAL[char]||PAL.chrono;return p[alt?1:0];}};
+// compact:true = a small banner near the bottom of the screen (face + skill name), ~1.2 s, never blocks input or covers the boards
+function compact(o){const pal=ADB.cutin.palette(o.char,o.alt),c=ADB.CHARS[o.char];if(!c)return;
+  const n=document.querySelectorAll('.cutin-c').length;
+  const el=h('div',{class:'cutin-c '+(o.self?'self':'foe'),style:{'--a':pal.a,'--b':pal.b,'--ink':pal.ink,'--n':n},'aria-hidden':'true'},
+    h('div',{class:'cc-face'},h('img',{src:ADB.img(o.char,'skill'),alt:''})),
+    h('div',{class:'cc-t'},h('div',{class:'cc-s'},`${c.name} ／ SKILL`),h('div',{class:'cc-n'},o.name)));
+  document.body.append(el);setTimeout(()=>el.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?900:1200);}
 function next(){const o=Q.shift();if(!o){busy=false;return;}busy=true;
   const pal=ADB.cutin.palette(o.char,o.alt),c=ADB.CHARS[o.char];const side=o.self?'left':'right';
   const el=h('div',{class:'cutin '+side,style:{'--a':pal.a,'--b':pal.b,'--ink':pal.ink},'aria-hidden':'true'},
