@@ -23,7 +23,8 @@ V.refresh=function(force){const now=Date.now();if(!force&&now-lastRef<8000)retur
 try{readLib();}catch(e){}
 // ---------- settings (saved on this device) ----------
 const on=()=>store.get('voiceOn',true)!==false;
-const vol=()=>{const v=+store.get('voiceVol',0.9);return isNaN(v)?0.9:Math.max(0,Math.min(1,v));};
+const VOL0=0.5;   // the voices start at half volume (the slider in the settings goes up to 100%)
+const vol=()=>{const v=+store.get('voiceVol',VOL0);return isNaN(v)?VOL0:Math.max(0,Math.min(1,v));};
 const freq=()=>{const f=store.get('voiceFreq','normal');return['many','normal','few','title'].includes(f)?f:'normal';};
 V.settings=()=>({on:on(),vol:vol(),freq:freq(),title:store.get('voiceTitle',true)!==false});
 const audible=()=>on()&&!ADB.snd.muted&&vol()>0;
@@ -64,8 +65,17 @@ const solo=(re,cats)=>{const a=[];for(const id of ROSTER){const d=dirOf(id);for(
 function byChar(items){const m=new Map();items.forEach(it=>{(m.get(it.c)||m.set(it.c,[]).get(it.c)).push(it);});return m;}
 function pickChar(items){const m=byChar(items);if(!m.size)return null;return rnd(noRepeat(rnd([...m.values()])));}   // each character is equally likely, then one of their lines
 function groupLines(){return pool('複数人','タイトルコール');}                       // 複数人/タイトルコール (anything inside, incl. sub-folders)
-function composed(){const out=[];for(const id of ROSTER){const a=pool(dirOf(id),'複数人タイトルコール');if(a.length)out.push(rnd(a));}return out;}   // fallback: each character's own group line
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const numOf=n=>{const m=/^\s*(\d+)\s*[_.\-]/.exec(n.normalize('NFKC'));return m?+m[1]:999;};   // "2_ボックス、ですよ。" -> 2
+let lastBanter='';
+function banterSet(){const sets=new Map();for(const it of pool('複数人','掛け合い')){(sets.get(it.k)||sets.set(it.k,[]).get(it.k)).push(it);}
+  let keys=[...sets.keys()];if(!keys.length)return[];if(keys.length>1)keys=keys.filter(k=>k!==lastBanter);lastBanter=rnd(keys);
+  return sets.get(lastBanter).slice().sort((a,b)=>numOf(a.n)-numOf(b.n)||a.n.localeCompare(b.n,'ja'));}
+function relay(){const words=['アルカナ','デュエル','ボックス'],ids=shuffle(ROSTER),out=[];
+  for(const w of words){const re=new RegExp('^'+w+'[！!]*$');let it=null;
+    for(const id of ids){if(out.some(o=>o.c===dirOf(id)))continue;const a=pool(dirOf(id),'共通セリフ',re);if(a.length){it=a[0];break;}}
+    if(!it)return[];out.push(it);ids.push(ids.shift());}
+  return out;}
 V.titleCall=function(kind){                     // returns the kind that was actually played (null: silence)
   kind=kind||V.titleLottery();
   const TO={pr:3,ignoreGap:true,again:()=>{if(G.__adb&&G.__adb.screen==='title')V.titleCall(kind);}};
@@ -75,15 +85,12 @@ V.titleCall=function(kind){                     // returns the kind that was act
     if(k==='normal'){const it=normal();if(it&&say([it],TO))return 'normal';}
     else if(k==='special'){const it=pickChar(solo(null,['タイトルコール']).filter(x=>/特別|スペシャル/.test(x.k)));if(it&&say([it],TO))return 'special';}
     else if(k==='fool'){const it=pickChar(solo(null,['タイトルコール/おふざけ']));if(it&&say([it],TO))return 'fool';}
-    else if(k==='all'||k==='seq'){
-      const tag=k==='all'?/同時|全員|みんな/:/順番|順に|ひとりずつ|1人ずつ/;const other=k==='all'?/順番|順に|ひとりずつ|1人ずつ/:/同時|全員|みんな/;
-      let g=groupLines().filter(it=>tag.test(it.k+'/'+it.n));if(!g.length)g=groupLines().filter(it=>!other.test(it.k+'/'+it.n)&&!/掛け合い|ふざけ|おふざけ/.test(it.k));
-      let items=g.length?[rnd(noRepeat(g))]:composed();
-      if(items.length&&say(items,Object.assign({},TO,{mode:k==='seq'?'seq':'all',gap:120})))return k;}
-    else if(k==='banter'){
-      let g=pool('複数人','掛け合い');if(!g.length)g=pool('複数人','その他');
-      let items=g.length?[rnd(noRepeat(g))]:shuffle(composed()).slice(0,3);
-      if(items.length&&say(items,Object.assign({},TO,{mode:'seq',gap:250})))return 'banter';}}
+    else if(k==='all'){                       // everyone at once: the recorded "all together" files in 複数人/タイトルコール
+      const g=groupLines();if(g.length&&say([rnd(noRepeat(g))],TO))return 'all';}
+    else if(k==='seq'){                       // taking turns: three characters say アルカナ！ → デュエル！ → ボックス！
+      const items=relay();if(items.length===3&&say(items,Object.assign({},TO,{mode:'seq',gap:120})))return 'seq';}
+    else if(k==='banter'){                    // 複数人/掛け合い/<folder>/1_…, 2_… : one folder is picked, ALL its files play in number order
+      const items=banterSet();if(items.length&&say(items,Object.assign({},TO,{mode:'seq',gap:250})))return 'banter';}}
   return null;};
 // ---------- game events ----------
 // pr: priority (a higher one cuts in on a lower one).  p: chance per frequency level (many / normal / few).  cd: seconds before the same event can speak again.
@@ -92,7 +99,7 @@ const EV={
   charpick:{pr:2,p:[1,.8,.4],cd:0,replace:true},ready:{pr:1,p:[.5,.25,0],cd:20},
   start:{pr:2,p:[1,1,.8],cd:5},turn:{pr:1,p:[.25,.1,0],cd:25},skill:{pr:2,p:[1,1,.7],cd:2,replace:true},
   low:{pr:2,p:[1,.8,.4],cd:15},result:{pr:3,p:[1,1,.8],cd:3},idle:{pr:1,p:[1,1,0],cd:60},
-  net:{pr:2,p:[1,1,.8],cd:3},gevent:{pr:1,p:[.6,.35,.15],cd:12},chain:{pr:1,p:[.9,.6,.3],cd:6},
+  net:{pr:2,p:[1,1,.8],cd:3},time:{pr:2,p:[1,1,.8],cd:3},gevent:{pr:1,p:[.6,.35,.15],cd:12},chain:{pr:1,p:[.9,.6,.3],cd:6},
   title:{pr:3,p:[1,1,1,1],cd:0}};
 const lastEv={};
 const lvIdx=()=>({many:0,normal:1,few:2,title:3})[freq()];
@@ -122,6 +129,8 @@ function onResult(){const r=room();if(!r||!r.result)return;const res=r.result,w=
   const who=local?(w===-1?me:w):me;const ch=r.players[who].char;const kind=w===-1?'draw':(local?'win':(w===me?'win':'lose'));
   const lines=resultLines(ch,kind);if(lines.length)seq.push(rnd(noRepeat(lines)));
   if(lv===0&&!local&&w!==-1){const oc=r.players[1-me].char,ol=resultLines(oc,w===me?'lose':'win');if(ol.length)seq.push(rnd(noRepeat(ol)));}   // (many) the other character answers too
+  // a match that ended within 30 seconds: Nox comments on it (files in a Nox folder whose name says so, e.g. ノクス/早期決着)
+  if((res.ms|0)>0&&res.ms<30000&&!/retire|disconnect|error/.test(res.reason||'')&&lv<=1){const q=pool(dirOf('nox'),'').filter(it=>/30秒|早期|早く終|すぐ終|即決|瞬殺|あっけな/.test(it.k));if(q.length)seq.push(rnd(noRepeat(q)));}
   fire('result',seq,{mode:'seq',gap:350});}
 // entering a screen
 V.screen=function(s){lastAct=Date.now();
@@ -129,7 +138,7 @@ V.screen=function(s){lastAct=Date.now();
   if(s==='mode')fire('mode',L('lumi','モード選択'));
   else if(s==='lobby')fire('lobby',L('lumi','ミニゲーム選択'));
   else if(s==='setup'){const r=room(),g=r&&r.gameId;const re={rune:/頭脳戦/,eclipse:/挟んで/,astral:/寿命/,fallen:/つないで/}[g];
-    const gi=g?L('lumi',{rune:'ルーン・ハーベスト',eclipse:'エクリプス・グリッド',astral:'アストラル・クロス',fallen:'フォールン・コア'}[g],re):[];
+    const gnm={rune:'ルーン・ハーベスト',eclipse:'エクリプス・グリッド',astral:'アストラル・クロス',fallen:'フォールン・コア'}[g];const gi=gnm?L('lumi',gnm,re):[];   // newer games have no lumi lines yet -> the generic setup line is used
     if(!fire('gameintro',gi))fire('gameintro',L('lumi','対戦準備',/ルール/));}
   else if(s==='play'){const r=room();if(!r)return;const lv=lvIdx();
     const seq=[];const bo=r.bo,no=r.gameNo||1;
@@ -140,6 +149,11 @@ V.screen=function(s){lastAct=Date.now();
     fire('start',seq,{mode:'seq',gap:250});}
   else if(s==='result')onResult();};
 // something happened in the game: V.event('skill',{char}) etc.
+/*GEV:begin (generated by tools/sync_voice_events.js from tools/voice_new_games.json: do not edit by hand)*/
+const GEV={slide:{pick:/^メルティング・スライド/,ice:/氷結タイル/,bomb:/ボム壁/,close:/目標に近づ/},mines:{pick:/^シフト・マインズ/,mine:/地雷を踏/,shift:/地雷が移動/,alarm:/警報/},pairs:{pick:/^アルカナ・ペアーズ/,pair:/^ペア成立/,crown:/王冠/,trap:/罠/,skillcard:/スキルカード/},connect:{pick:/^エレメンタル・コネクト/,reach:/^リーチ/,dreach:/ダブルリーチ/,shock:/衝撃石/,freeze:/氷結石/,pierce:/貫通石/},prism:{pick:/^プリズム・ブレイカー/,split:/スプリット/,paddle:/パドル/,attack:/アタックコア/,danger:/デッドライン/},worm:{pick:/^ミュータント・ワーム/,crash:/クラッシュ/,ghost:/ゴースト/,mirror:/ミラー/,twin:/ツイン/},gdrop:{pick:/^グラビティ・ドロップ/,flip:/重力反転/,back:/元に戻/,garbage:/お邪魔珠が/,danger:/出現口/},janken:{pick:/^タクティカル・ジャンケン/,stayg:/グーが場/,stayc:/チョキが場/,stayp:/パーが場/,draw:/^あいこ/,final:/最終ラウンド/},checker:{pick:/^スキル・チェッカー/,capture:/駒を取/,promo:/プロモーション/,boost:/ブースト/,shield:/シールド/,push:/プッシュ/,barricade:/バリケード/},bluff:{pick:/^ブラフ・ジョーカー/,offer:/信じますか/,safe:/^セーフカード/,joker:/^ジョーカー/,doubtok:/ダウト成功/,doubtng:/ダウト失敗/,lose1:/あと1回/}};
+const GEV_FIRST={start:/先攻と後攻を決めます/,win:/先攻か後攻/};
+const GEV_CHAR={call:/ポン/,doubt:/ダウト/,believe:/^(?!.*ダウト).*信じ/};
+/*GEV:end*/
 V.event=function(name,c){c=c||{};
   if(name==='charpick'){fire('charpick',L(c.char||myChar(),'キャラクター選択'));}
   else if(name==='skill'){const ch=c.char||myChar();const seq=L(ch,'スキル・アイテム');
@@ -149,8 +163,18 @@ V.event=function(name,c){c=c||{};
   else if(name==='ready'){fire('ready',L(myChar(),'対戦準備・開始'));}
   else if(name==='net'){const re={ok:/接続できました/,fail:/失敗|できませんでした/,lost:/切れて/}[c.kind];if(re)fire('net',L('lumi','通信・オンライン接続',re));}
   else if(name==='gevent'){const g=c.g,e=c.e;
-    const map={eclipse:{place:c.sp==='bomb'?/時限爆弾/:c.sp==='anchor'?/封鎖/:null,ghostgone:/ゴースト/,pass:/配置可能/},astral:{lock:/封鎖されました/,push:/押し出/,win:/勝利ライン/},rune:{}}[g];
+    const map={eclipse:{place:c.sp==='bomb'?/時限爆弾/:c.sp==='anchor'?/封鎖/:null,ghostgone:/ゴースト/,pass:/配置可能/,end:/集計/},astral:{lock:/封鎖されました/,push:/押し出/,win:/勝利ライン/,trap:/封印トラップ/},rune:{bomb:/爆弾石が爆発/,sweep:/得点を集計/}}[g];
     const re=map&&map[e];if(!re)return;const dir={eclipse:'エクリプス・グリッド',astral:'アストラル・クロス',rune:'ルーン・ハーベスト'}[g];fire('gevent',L('lumi',dir,re));}
+  else if(name==='time'){const a=L('lumi','対戦中アナウンス',new RegExp('残り'+(c.sec|0)+'秒'));if(a.length)fire('time',a);}   // 'time left' announcements (30 / 10 / 5 s)
+  else if(name==='gev'){const g=c.g,e=c.e,d=ADB.GAMES&&ADB.GAMES[g];if(!d)return;      // events of the 10 new games: ADB.voice.event('gev',{g:'slide',e:'ice'}); lines come from the list in tools/voice_new_games.json
+    const re=e==='pick'?new RegExp('^'+d.name):GEV[g]&&GEV[g][e];if(!re)return;
+    const a=L('lumi',d.name,re);if(!a.length)return;
+    if(e==='pick')say(a,{pr:2,ignoreGap:true});else fire('gevent',a);}
+  else if(name==='gchar'){const d=ADB.GAMES&&ADB.GAMES[c.g],re=GEV_CHAR[c.e];if(!d||!re)return;      // a character's own line: {g,e:'call'|'doubt'|'believe',char}
+    const a=L(c.char||myChar(),d.name,re);if(a.length)say(a,{pr:2,ignoreGap:true});}
+  else if(name==='first'){const re=GEV_FIRST[c.k];                                                   // rock-paper-scissors for who moves first: k = 'start' | 'win' | 'call'
+    if(c.k==='call'){const a=L(c.char||myChar(),'タクティカル・ジャンケン',GEV_CHAR.call);if(a.length)say(a,{pr:2,ignoreGap:true});return;}
+    if(!re)return;const a=L('lumi','対戦準備',re);if(a.length)say(a,{pr:2,ignoreGap:true});}
   else if(name==='chain'){const n=c.n|0;const a=L('lumi','フォールン・コア',n>=5?/5連鎖|大連鎖/:n===4?/4連鎖/:n>=2?/連鎖発生/:/^$/);if(a.length)fire('chain',a);}
   else if(name==='short'){fire('chain',L('lumi','フォールン・コア',/ショート/));}};
 // ---------- the title call: once each time the title appears (it waits for the first tap where the browser blocks sound) ----------

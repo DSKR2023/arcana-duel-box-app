@@ -17,3 +17,12 @@ Thumbs.db
 
 # the old GitHub Pages build: the site now lives on Vercel (see tools/deploy_site.js)
 /docs/
+
+# art pipeline: the browser profile holds a login session - never commit it
+/art/.edge_profile/
+/art/_work/
+art/__pycache__/
+art/_approved/*.png
+android/keystore*
+*.jks
+*.keystore

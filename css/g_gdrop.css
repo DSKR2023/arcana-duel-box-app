@@ -1,0 +1,35 @@
+/* グラビティ・ドロップ (gdrop): styles. Everything is scoped under .g-gdrop */
+.g-gdrop{--gc:#b77bff;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-width:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.g-gdrop .gd-fields{display:flex;justify-content:center;align-items:flex-start;gap:18px;width:100%}
+.g-gdrop .gd-side{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.g-gdrop .gd-head{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;font-size:13px}
+.g-gdrop .gd-head b{white-space:nowrap}
+.g-gdrop .gd-grav{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid #2f4a78;color:#9fd8ff;background:#0c1830;white-space:nowrap}
+.g-gdrop .gd-grav.flipped{border-color:#9b7bff;color:#e3d8ff;background:#2a1c52}
+.g-gdrop .gd-grav.queued{border-color:#f2c46d;color:#f2c46d}
+.g-gdrop .gd-sub{display:flex;align-items:center;gap:6px;width:100%;min-height:36px}
+.g-gdrop .gd-nl{font-size:10px;letter-spacing:.1em;color:var(--tx2)}
+.g-gdrop .gd-pg{margin-left:auto;font-size:11px;font-weight:700;color:#ffd0a0;white-space:nowrap}
+.g-gdrop .gd-wrap{position:relative;border:2px solid #34507f;border-radius:8px;overflow:hidden;line-height:0;box-shadow:0 4px 18px #0007}
+.g-gdrop .gd-side.me .gd-wrap{border-color:#f2c46d}
+.g-gdrop .gd-side.flipped .gd-wrap{border-color:#9b7bff;box-shadow:0 0 18px #9b7bff77}
+.g-gdrop .gd-board{display:block;touch-action:none}
+.g-gdrop .gd-banner{position:absolute;left:0;right:0;top:38%;text-align:center;font-weight:900;font-size:18px;line-height:1.3;color:#fff;text-shadow:0 2px 6px #000,0 0 14px #000;opacity:0;pointer-events:none}
+.g-gdrop .gd-banner.on{opacity:1;animation:gdpop .35s ease-out}
+.g-gdrop .gd-banner.chain{color:#f2c46d;font-size:24px}
+.g-gdrop .gd-banner.flip{color:#d6c4ff}
+.g-gdrop .gd-banner.gar{color:#ffd0a0;font-size:15px}
+@keyframes gdpop{from{transform:scale(1.7);opacity:0}to{transform:scale(1);opacity:1}}
+.g-gdrop .gd-hint{font-size:11px;color:var(--tx2);text-align:center;max-width:620px}
+.g-gdrop .kit-dock{margin-top:2px}
+.g-gdrop .kit-skill{min-width:0;width:100%;gap:6px;padding:6px 8px;font-size:13px}
+.g-gdrop .gd-side .kit-skill-desc{font-size:10px;line-height:1.35}
+.g-gdrop .kit-pad{display:none;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;width:100%;margin:2px 0}
+.g-gdrop .kit-padbtn{min-width:0;min-height:48px;font-size:18px;padding:0}
+@media(hover:none),(pointer:coarse){.g-gdrop .kit-pad{display:grid}.g-gdrop .gd-hint{display:none}}
+.g-gdrop.narrow .gd-fields{gap:8px}
+.g-gdrop.narrow .gd-head{font-size:12px;flex-wrap:wrap}
+.g-gdrop.narrow .kit-skill-desc{display:none}
+.g-gdrop.narrow .kit-skill .ks-state,.g-gdrop.narrow .kit-skill .ks-key{display:none}
+.g-gdrop.replay .gd-fields{gap:12px}
+@media(prefers-reduced-motion:reduce){.g-gdrop .gd-banner.on{animation:none}}

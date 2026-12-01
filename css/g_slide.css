@@ -1,0 +1,81 @@
+/* メルティング・スライド (slide): styles. Everything is scoped under .g-slide. */
+.g-slide{--gc:#5fc8ff;--g:3px;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.g-slide .sgoal{display:flex;align-items:center;gap:12px;padding:6px 12px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(#17233e,#101a2e);box-shadow:0 0 14px #c9a24a33}
+.g-slide .sglab{display:flex;flex-direction:column;gap:1px;font-size:12px}.g-slide .sglab b{color:var(--gold2);font-size:13px;letter-spacing:.08em}
+.g-slide .sgm{display:grid;grid-template-columns:repeat(3,22px);gap:2px;padding:3px;border:1px dashed var(--gold2);border-radius:6px;background:#0a1224}
+.g-slide .sgm.all{grid-template-columns:repeat(4,16px)}
+.g-slide .gt{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border-radius:3px;height:22px;background:linear-gradient(145deg,hsl(var(--hue) 65% 52%),hsl(var(--hue) 65% 36%))}
+.g-slide .sgm.all .gt{height:16px;font-size:9px}.g-slide .gt.gb{background:#0e1830;border:1px solid #2a3d66}
+.g-slide .sboards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:880px}
+.g-slide .scol{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.g-slide .scol.theirs .sboard{opacity:.96}
+.g-slide .sboard{width:100%;max-width:420px;display:flex;flex-direction:column;gap:4px;position:relative}
+.g-slide .shead{display:flex;align-items:center;gap:6px;font-size:13px;padding:0 2px}
+.g-slide .shead .sname{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.g-slide .shead.s0 .sname{color:var(--p0)}.g-slide .shead.s1 .sname{color:var(--p1)}
+.g-slide .sbadge{font-size:10px;font-weight:800;border-radius:99px;padding:0 6px;background:var(--gold2);color:#1a1204}
+.g-slide .sgrow{flex:1}.g-slide .spg-t{font-size:12px;color:var(--tx2)}
+.g-slide .spg{width:64px;height:8px;border-radius:99px;background:#1b2a4a;overflow:hidden;border:1px solid #2a3d66}
+.g-slide .spg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5fc8ff,#e8c978);transition:width .2s}
+.g-slide .ssub{font-size:11px;color:var(--tx2);text-align:center;min-height:1.4em}
+.g-slide .sgrid{width:100%;aspect-ratio:1;padding:6px;border:1px solid var(--gold);border-radius:14px;background:radial-gradient(120% 120% at 50% 0,#14233f,#0a1224);box-shadow:0 8px 24px #0008,inset 0 0 30px #0006;touch-action:manipulation}
+.g-slide .sinner{position:relative;width:100%;height:100%}
+.g-slide .scell,.g-slide .tile{position:absolute;width:25%;height:25%;left:0;top:0}
+.g-slide .cf,.g-slide .tf{position:absolute;inset:var(--g);border-radius:9px}
+.g-slide .cf{background:#0b1426;border:1px solid #1b2a4a;box-shadow:inset 0 2px 6px #000a}
+.g-slide .scell.zone .cf{background:#16213a;border:1px dashed #c9a24a88}
+.g-slide .scell.bomb .cf{border:2px solid #ff4d4d;background:radial-gradient(circle,#3a0f14,#1a0709);box-shadow:inset 0 0 14px #ff4d4d66,0 0 10px #ff4d4d66}
+.g-slide .scell .bi{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(14px,4vw,26px);opacity:.55}
+.g-slide .tile{transition:transform .13s ease-out,opacity .35s;will-change:transform;cursor:default}
+.g-slide .sboard.me .tile{cursor:pointer}
+.g-slide .tf{display:flex;align-items:center;justify-content:center;color:#fff;background:linear-gradient(145deg,hsl(var(--hue) 68% 56%),hsl(var(--hue) 68% 38%));border:1px solid #ffffff44;box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0005,0 3px 6px #0006;transition:box-shadow .15s,filter .15s}
+.g-slide .tn{font-size:clamp(16px,5vw,30px);text-shadow:0 2px 3px #0008;font-weight:800}
+.g-slide .tile.free .tf{background:linear-gradient(145deg,#4b5a7a,#2c3753);border-color:#ffffff22}
+.g-slide .tile.free .tn{font-size:clamp(13px,4vw,22px);opacity:.8}
+.g-slide .tile.home .tf{box-shadow:inset 0 0 0 2px var(--gold2),0 0 10px #e8c97877,0 3px 6px #0006}
+.g-slide .tile.ice .tf{background:linear-gradient(145deg,#9fe9ff,#3aa6d9);border-color:#e6fbff;color:#06324a}
+.g-slide .tile.ice .tn{text-shadow:0 1px 0 #fff8}
+.g-slide .tile .tm{position:absolute;left:3px;top:1px;font-size:clamp(9px,2.4vw,13px);opacity:.85}
+.g-slide .tile .tc{position:absolute;right:3px;bottom:0;font-size:clamp(7px,2vw,10px);letter-spacing:-1px;color:#06324a}
+.g-slide .tile.gear .tf{background:linear-gradient(145deg,#ffc268,#c46f12);border-color:#ffe2b0;color:#3a1c00}
+.g-slide .tile .tg{position:absolute;right:2px;top:0;font-size:clamp(10px,3vw,16px);animation:slgear 4s linear infinite;color:#3a1c00}
+.g-slide .tile.locked .tg{animation:none}.g-slide .tile.locked .tf::after{content:"🔒";position:absolute;left:2px;bottom:0;font-size:clamp(9px,2.6vw,14px)}
+.g-slide .tile.gpulse .tf{animation:slgp .5s ease-out}
+.g-slide .tile.onbomb .tf{border-color:#ff4d4d;box-shadow:inset 0 0 0 2px #ff4d4d,0 3px 6px #0006}
+.g-slide .tile.onbomb .tf::before{content:"💣";position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:clamp(9px,2.6vw,14px)}
+.g-slide .tile.gone{opacity:0;pointer-events:none;transform-origin:50% 50%}
+.g-slide .tile.risky .tf{box-shadow:inset 0 0 0 3px #ff4d4d,0 0 12px #ff4d4d;animation:slrisk .8s ease-in-out infinite}
+.g-slide .tile.cand .tf{box-shadow:inset 0 0 0 3px var(--gold2),0 0 12px var(--gold2);cursor:pointer}
+.g-slide .tile.sel .tf{box-shadow:inset 0 0 0 3px #fff,0 0 14px #fff;filter:brightness(1.2)}
+.g-slide .scell.dest{cursor:pointer}.g-slide .scell.dest .cf{border:3px dashed var(--gold2);background:#c9a24a44;animation:slrisk .8s ease-in-out infinite}
+.g-slide .sboard.boom .sgrid{animation:slboom .6s ease-out}
+.g-slide .sboard.melt .sgrid{animation:slmelt .7s ease-out}
+.g-slide .sboard.fx .sgrid{animation:slfx .7s ease-out}
+.g-slide .sboard.done .sgrid{box-shadow:0 0 0 3px var(--gold2),0 0 26px var(--gold2)}
+.g-slide .smode{min-height:0;font-size:12px;color:var(--gold2);text-align:center}.g-slide .smode.on{background:#241a08;border:1px solid var(--gold);border-radius:8px;padding:5px 10px}
+.g-slide .kit-dock{margin-top:2px}
+.sghost{opacity:0;transition:transform .3s ease-out,opacity .2s}
+@keyframes slgear{to{transform:rotate(360deg)}}
+@keyframes slgp{50%{filter:brightness(1.7);transform:scale(1.1)}}
+@keyframes slrisk{50%{filter:brightness(1.35)}}
+@keyframes slboom{0%{box-shadow:0 0 0 0 #ff4d4d,inset 0 0 40px #ff4d4d;transform:translateX(-5px)}30%{transform:translateX(5px)}60%{transform:translateX(-3px)}100%{transform:none}}
+@keyframes slmelt{0%{box-shadow:0 0 0 0 #7fe6ff,inset 0 0 30px #7fe6ff}100%{box-shadow:0 0 0 14px #7fe6ff00}}
+@keyframes slfx{0%{box-shadow:0 0 0 0 #e8c978,inset 0 0 30px #e8c97888}100%{box-shadow:0 0 0 14px #e8c97800}}
+@media(prefers-reduced-motion:reduce){.g-slide *{animation:none!important;transition:none!important}}
+@media(max-width:700px){
+  .g-slide{gap:4px}
+  .g-slide .sboards{grid-template-columns:1fr;justify-items:center;gap:4px}
+  .g-slide .sboards:not(.loc) .scol.theirs{order:-1;width:130px}
+  .g-slide .sboards:not(.loc) .scol.theirs .sgrid{padding:3px;border-radius:8px;--g:1px}
+  .g-slide .sboards:not(.loc) .scol.theirs .tn{font-size:11px}
+  .g-slide .sboards:not(.loc) .scol.theirs .ssub,.g-slide .sboards:not(.loc) .scol.theirs .tm,.g-slide .sboards:not(.loc) .scol.theirs .tc,.g-slide .sboards:not(.loc) .scol.theirs .sbadge,.g-slide .sboards:not(.loc) .scol.theirs .spg{display:none}
+  .g-slide .sboards:not(.loc) .scol.theirs .shead{font-size:11px}
+  .g-slide .sboards:not(.loc) .scol.mine{width:100%}
+  /* keep board + skill button on one screen */
+  .g-slide .sboards:not(.loc) .scol.mine .sboard{max-width:clamp(264px,calc(100vh - 460px),420px)}
+  .g-slide .sgoal{padding:3px 8px;gap:10px}.g-slide .sglab{font-size:11px}.g-slide .sglab b{font-size:11px}
+  .g-slide .sgm{grid-template-columns:repeat(3,16px);gap:1px;padding:2px}.g-slide .sgm .gt{height:16px;font-size:9px}
+  .g-slide .sgm.all{grid-template-columns:repeat(4,13px)}.g-slide .sgm.all .gt{height:13px;font-size:8px}
+  .g-slide .kit-dock{margin-top:0}.g-slide .kit-skill-desc{font-size:11px;line-height:1.3}
+}
+@media(max-width:430px){.g-slide{--g:2px}.g-slide .sgrid{padding:4px}}

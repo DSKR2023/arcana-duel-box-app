@@ -1,0 +1,69 @@
+/* アルカナ・ペアーズ (pairs): styles. Everything is scoped under .g-pairs */
+.g-pairs{--gc:#e8c978;--g:8px;--rows:5;
+  --cw:max(50px,min(calc((min(100vw,760px) - 64px - 3*var(--g))/4),calc((100vh - 360px - (var(--rows) - 1)*var(--g))/var(--rows)/1.32),112px));
+  --ch:calc(var(--cw)*1.32);width:100%;display:flex;justify-content:center}
+@supports(height:100svh){.g-pairs{--cw:max(50px,min(calc((min(100vw,760px) - 64px - 3*var(--g))/4),calc((100svh - 360px - (var(--rows) - 1)*var(--g))/var(--rows)/1.32),112px))}}
+@media(max-width:520px){.g-pairs{--g:6px}}
+.g-pairs .pc-board{display:grid;grid-template-columns:repeat(4,var(--cw));grid-auto-rows:var(--ch);gap:var(--g);justify-content:center;perspective:1000px;padding:8px;border:1px solid #3b4d78;border-radius:14px;background:radial-gradient(120% 90% at 50% 0,#1a2548 0,#0e1630 70%)}
+.g-pairs .pc{position:relative;appearance:none;border:0;padding:0;margin:0;background:none;width:var(--cw);height:var(--ch);cursor:pointer;font:inherit;color:inherit;border-radius:calc(var(--cw)*.11);outline-offset:2px;touch-action:manipulation}
+.g-pairs .pc:disabled{cursor:default}
+.g-pairs .pc.gone{visibility:hidden;pointer-events:none}
+.g-pairs .pc-in{position:absolute;inset:0;transform-style:preserve-3d;border-radius:inherit}
+.g-pairs .pc.up .pc-in{transform:rotateY(180deg)}
+.g-pairs .pc-back,.g-pairs .pc-face{position:absolute;inset:0;border-radius:calc(var(--cw)*.11);backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.g-pairs .pc-back{background:
+  radial-gradient(circle at 50% 50%,#f2c46d33 0 22%,transparent 23%),
+  repeating-linear-gradient(45deg,#ffffff0d 0 2px,transparent 2px 9px),repeating-linear-gradient(-45deg,#ffffff0d 0 2px,transparent 2px 9px),
+  linear-gradient(160deg,#4a3a9a,#241a5c 60%,#1a1244);border:2px solid #f2c46d;box-shadow:inset 0 0 0 3px #1a1244,inset 0 0 0 4px #f2c46d88,0 3px 8px #0008;display:flex;align-items:center;justify-content:center}
+.g-pairs .pb-rune{font-size:calc(var(--cw)*.42);color:#f2c46d;text-shadow:0 0 8px #f2c46d99;line-height:1}
+.g-pairs .pc:hover:not(:disabled):not(.up) .pc-back{filter:brightness(1.18)}
+.g-pairs .pc-face{transform:rotateY(180deg);background:linear-gradient(170deg,#fff6df,#efdcae 70%,#e3c98a);border:2px solid #b48a38;color:#33260f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:inset 0 0 0 3px #fff6df,inset 0 0 0 4px #b48a3866,0 3px 8px #0008}
+.g-pairs .pf-num{position:absolute;top:3px;left:6px;font-size:calc(var(--cw)*.17);font-weight:700;color:#7a5a1c;font-family:"Times New Roman",serif}
+.g-pairs .pf-g{font-size:calc(var(--cw)*.46);line-height:1;filter:drop-shadow(0 2px 2px #0004)}
+.g-pairs .pf-nm{font-size:calc(var(--cw)*.15);font-weight:700;letter-spacing:.02em;white-space:nowrap;color:#4a3714}
+.g-pairs .pc-face.t-crown{background:linear-gradient(170deg,#fff3b8,#f6cf5b 55%,#d29a1d);border:3px solid #fff0a0;box-shadow:0 0 0 2px #b8860b,0 0 14px 2px #ffd54a,inset 0 0 14px #fff8;}
+.g-pairs .pc-face.t-trap{background:linear-gradient(170deg,#e7d7ff,#a687e8 60%,#6a47b8);border-color:#6a47b8;color:#2a1650}
+.g-pairs .pc-face.t-skip,.g-pairs .pc-face.t-peek{background:linear-gradient(170deg,#e0f7ff,#8fd8f5 60%,#4aa8d6);border-color:#2f86b3;color:#0f3347}
+.g-pairs .t-skip .pf-num,.g-pairs .t-peek .pf-num,.g-pairs .t-trap .pf-num{color:#fff9}
+.g-pairs .pc.dim{opacity:.5}
+/* 2-step preview and selection */
+.g-pairs .pc.kit-preview{outline:3px dashed var(--gold2);outline-offset:1px;background-image:none;animation:none}
+.g-pairs .pc.kit-preview::after{bottom:auto;top:100%;transform:translate(-50%,-2px)}
+.g-pairs .pc.tgt .pc-back{box-shadow:inset 0 0 0 3px #1a1244,inset 0 0 0 4px #f2c46d88,0 0 10px 2px #5fd3ff88}
+.g-pairs .pc.selected{outline:3px solid #5fd3ff;outline-offset:1px}
+.g-pairs .pc.selected .pc-in{transform:translateY(-6%)}
+.g-pairs .pc.pin .pc-back{border-color:#5fd3ff}
+.g-pairs .pc-pin{position:absolute;right:2px;top:-4px;font-size:calc(var(--cw)*.28);filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+.g-pairs .pc.peek .pc-face{box-shadow:0 0 0 3px #5fd3ff,0 0 16px 4px #5fd3ffaa}
+/* animations (every one has an explicit duration; negative delays are set from JS) */
+.g-pairs .pc.flipin .pc-in{animation:pcFlip .38s ease-out both}
+.g-pairs .pc.unflip .pc-in{animation:pcUnflip .4s ease-in both}
+.g-pairs .pc.rev .pc-in{animation:pcRev 1.6s ease both}
+.g-pairs .pc.take{animation:pcTake 1s ease both;pointer-events:none}
+.g-pairs .pc.take .pc-face{box-shadow:0 0 0 3px #ffd54a,0 0 18px 5px #ffd54acc}
+.g-pairs .pc.trapgone{animation:pcTrapFade 1.7s ease both}
+.g-pairs .pc.trapgone .pc-in{animation:pcTrap 1.7s ease both}   /* opacity must NOT be animated on .pc-in (it would flatten preserve-3d and show the back) */
+.g-pairs .pc.mv{animation:pcMove .75s cubic-bezier(.45,0,.25,1) both;z-index:2}
+.g-pairs .pc.zone{animation:pcZone .7s ease-in-out both;animation-delay:var(--zd,0ms)}
+.g-pairs .pc.zone.mv{animation:pcMove .75s cubic-bezier(.45,0,.25,1) both}
+@keyframes pcFlip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+@keyframes pcUnflip{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+@keyframes pcRev{0%{transform:rotateY(var(--r0,0deg))}18%,78%{transform:rotateY(180deg)}100%{transform:rotateY(0deg)}}
+@keyframes pcTake{0%,55%{transform:scale(1);opacity:1}100%{transform:scale(.55);opacity:0}}
+@keyframes pcTrapFade{0%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes pcTrap{0%{transform:rotateY(0)}18%{transform:rotateY(180deg) rotate(0)}30%{transform:rotateY(180deg) rotate(-5deg)}40%{transform:rotateY(180deg) rotate(5deg)}50%{transform:rotateY(180deg) rotate(-5deg)}60%{transform:rotateY(180deg) rotate(0)}100%{transform:rotateY(180deg) rotate(0)}}
+@keyframes pcMove{0%{transform:translate(var(--dx),var(--dy)) scale(1)}50%{transform:translate(calc(var(--dx)*.5),calc(var(--dy)*.5)) scale(1.12);filter:drop-shadow(0 0 8px #c9a0ff)}100%{transform:translate(0,0) scale(1)}}
+@keyframes pcZone{0%{transform:translate(0,0) rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){
+  .g-pairs .pc.flipin .pc-in,.g-pairs .pc.unflip .pc-in,.g-pairs .pc.mv,.g-pairs .pc.zone{animation:none}
+  .g-pairs .pc.rev .pc-in{animation:pcRevRM 1.6s steps(1,end) both}
+  .g-pairs .pc.take{animation:pcTakeRM 1s steps(1,end) both}
+  .g-pairs .pc.trapgone{animation:pcTakeRM 1.7s steps(1,end) both}
+  .g-pairs .pc.trapgone .pc-in{animation:none}
+  @keyframes pcRevRM{0%{transform:rotateY(180deg)}99%{transform:rotateY(180deg)}100%{transform:rotateY(0)}}
+  @keyframes pcTakeRM{0%{opacity:1}99%{opacity:1}100%{opacity:0}}}
+/* controls */
+.g-pairs-ctl{width:100%;max-width:520px}
+.g-pairs-ctl .pc-msg{text-align:center;font-size:14px;color:var(--gold2,#e8c978);min-height:20px}
+.g-pairs-ctl .pc-note{font-size:12px;color:#9fd3ff;text-align:center}
+.g-pairs-ctl .pc-card{min-height:44px}

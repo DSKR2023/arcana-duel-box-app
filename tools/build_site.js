@@ -11,8 +11,25 @@ const run=(args)=>{const r=spawnSync(process.execPath,args,{cwd:root,stdio:'inhe
 fs.mkdirSync(out,{recursive:true});
 for(const f of fs.readdirSync(out))if(f!=='.vercel')fs.rmSync(path.join(out,f),{recursive:true,force:true});
 run([path.join('tools','build_web.js'),'--out',path.join('dist','site','play'),...(process.argv.includes('--no-voice')?['--no-voice']:[])]);
+// the game cards come from the game registry itself, so the home page only lists games that can really be played
+function registry(){
+  const vm=require('vm'),noop=()=>{},el=()=>({style:{},classList:{add:noop,remove:noop,toggle:noop},append:noop,appendChild:noop,setAttribute:noop,addEventListener:noop});
+  const sb={console,setTimeout,clearTimeout,setInterval:noop,clearInterval:noop,localStorage:{getItem:()=>null,setItem:noop},navigator:{},location:{search:'',protocol:'https:'},URLSearchParams,
+    document:{createElement:el,addEventListener:noop,querySelector:()=>null,querySelectorAll:()=>[],getElementById:()=>null,body:el(),head:el()},matchMedia:()=>({matches:false}),addEventListener:noop};
+  sb.window=sb;sb.self=sb;sb.globalThis=sb;vm.createContext(sb);
+  const files=[...fs.readFileSync(path.join(root,'index.html'),'utf8').matchAll(/<script src="([^"]+)"/g)].map(m=>m[1]).filter(f=>/^js\/(core|games_builtin|rune|eclipse|astral|fallen|g_[a-z]+)\.js$/.test(f));
+  for(const f of files)vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),sb,{filename:f});
+  return sb.ADB;
+}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const A=registry(),first=['rune','eclipse','fallen','astral'];
+const cards=A.GAME_IDS.map(id=>{const g=A.GAMES[id],pic=path.join(out,'play','assets','slides',id+'.webp');
+  return '      <div class="card game">'+(fs.existsSync(pic)?`<img src="play/assets/slides/${id}.webp" alt="${esc(g.name)}の対戦の様子" loading="lazy">`:'')+
+    `<div class="txt"><div class="en">${esc(g.en||'')}</div><h3>${esc(g.name)}${first.includes(id)?'':'<span class="new">NEW</span>'}</h3><p>${esc(g.desc||'')}</p></div></div>`;}).join(String.fromCharCode(10));
 let html=fs.readFileSync(path.join(root,'site','index.html'),'utf8');
-html=html.replace(/__REPO_URL__/g,'https://github.com/'+cfg.repo).replace(/__RELEASES__/g,'https://github.com/'+cfg.repo+'/releases/latest').replace(/__REPO__/g,cfg.repo);
+html=html.replace('__GAMES__',()=>cards).replace(/__COUNT__/g,String(A.GAME_IDS.length));
+const rel=cfg.releaseRepo||cfg.repo;
+html=html.replace(/__REPO_URL__/g,'https://github.com/'+rel).replace(/__RELEASES__/g,'https://github.com/'+rel+'/releases').replace(/__REPO__/g,rel);
 fs.writeFileSync(path.join(out,'index.html'),html);
 // the play/ copy of README / _headers / .nojekyll are not needed on Vercel (headers are in vercel.json)
 for(const f of ['_headers','README.txt','.nojekyll'])fs.rmSync(path.join(out,'play',f),{force:true});

@@ -1,0 +1,131 @@
+/* タクティカル・ジャンケン (janken): styles. Everything is scoped under .g-janken */
+.g-janken{--gc:#ff7a4d;--r:#ff5a5f;--s:#37c985;--p:#4aa8ff;display:flex;flex-direction:column;gap:8px;width:100%;max-width:560px;margin:0 auto;min-width:0;-webkit-tap-highlight-color:transparent}
+.g-janken .jk-top{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f1a30;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.g-janken .jk-round{font-weight:800;letter-spacing:.12em;color:var(--gold2);font-size:14px;white-space:nowrap}
+.g-janken .jk-msg{font-size:13px;color:var(--tx);text-align:right}
+.g-janken .jk-zone{background:linear-gradient(#111c34,#0e1730);border:1px solid #2a3a62;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.g-janken .jk-oppz{border-color:#5a3350}.g-janken .jk-myz{border-color:#2d5a86}
+.g-janken .jk-zh{display:flex;align-items:center;gap:8px}
+.g-janken .jk-who{font-weight:700;font-size:13px;min-width:3.4em}
+.g-janken .jk-n{font-size:12px;color:var(--tx2);white-space:nowrap}
+.g-janken .jk-hp{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.g-janken .jk-hp b{font-size:12px;font-weight:700}
+.g-janken .jk-hpbar{height:10px;border-radius:99px;background:#0a1224;border:1px solid #33466f;overflow:hidden}
+.g-janken .jk-hpbar i{display:block;height:100%;background:linear-gradient(90deg,#4ad39a,#9be36a);transition:width .6s}
+.g-janken .jk-hp.low .jk-hpbar i{background:linear-gradient(90deg,#ff5a5f,#ffa05a)}.g-janken .jk-hp.low b{color:#ff9a9a}
+.g-janken .jk-hrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
+.g-janken .jk-backs{display:flex;gap:2px;flex-wrap:wrap}
+.g-janken .jk-known{font-size:12px;color:var(--gold2);display:flex;gap:6px;align-items:center}
+.g-janken .jk-fl{display:flex;align-items:center;gap:8px}
+.g-janken .jk-lbl{font-size:11px;color:var(--tx2);letter-spacing:.06em;white-space:nowrap}
+.g-janken .jk-field{display:flex;gap:6px;flex:1;justify-content:center}
+.g-janken .jk-slot{flex:1 1 0;max-width:96px;min-height:74px;border-radius:10px;border:1px dashed #3b4d78;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px;background:#0b1326}
+.g-janken .jk-slot.full{border-style:solid;border-color:#5a6fa0;background:#101b36}
+.g-janken .jk-slot.spent .jk-card{filter:saturate(.35) brightness(.7)}
+.g-janken .jk-eff{font-size:10px;color:var(--tx2);line-height:1}
+.g-janken .jk-efx{display:flex;gap:6px;flex-wrap:wrap}
+.g-janken .jk-efx:empty{display:none}
+.g-janken .jk-pill{font-size:11px;padding:1px 8px;border-radius:99px;background:#1b2b4e;border:1px solid #3f5686;color:var(--gold2)}
+.g-janken .jk-pill.warn{border-color:#ff6b6b;color:#ffb0b0;background:#3a1c26}
+.g-janken .jk-disc{font-size:11px;color:var(--tx2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.g-janken .jk-dc{font-weight:700;padding:0 5px;border-radius:5px;background:#0a1224;border:1px solid #2c3d66}
+.g-janken .jk-dc.t0{color:var(--r)}.g-janken .jk-dc.t1{color:var(--s)}.g-janken .jk-dc.t2{color:var(--p)}
+/* cards */
+.g-janken .jk-ico{display:block;color:var(--c,#fff)}
+.g-janken .jk-ico svg{display:block;width:100%;height:100%}
+.g-janken .jk-card{--c:#fff;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:2px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 26%,#0d1730),#0b1226 80%);box-shadow:0 2px 8px #0008,0 0 10px color-mix(in srgb,var(--c) 30%,transparent);color:var(--c);flex:0 0 auto}
+.g-janken .jk-card.sm{width:44px;height:58px}.g-janken .jk-card.md{width:84px;height:112px}.g-janken .jk-card.lg{width:100%;aspect-ratio:3/4;max-width:104px}
+.g-janken .jk-card .jk-ico{width:62%;height:48%}.g-janken .jk-card.sm .jk-ico{width:68%;height:52%}
+.g-janken .jk-card .jk-nm{font-size:12px;font-weight:800;color:#fff;letter-spacing:.04em}.g-janken .jk-card.sm .jk-nm{font-size:9px}.g-janken .jk-card.lg .jk-nm{font-size:14px}
+.g-janken .jk-card .jk-mk{position:absolute;left:4px;top:2px;font-size:10px;font-weight:800;color:var(--c);opacity:.9}
+.g-janken .jk-card.back,.g-janken .jk-card.ghost{--c:#7f8fb8;background:repeating-linear-gradient(45deg,#1a2748 0 6px,#16213e 6px 12px);justify-content:center}
+.g-janken .jk-card.ghost{background:#0b1326;border-style:dashed;color:#6a7aa3;box-shadow:none}
+.g-janken .jk-bk{width:50%;aspect-ratio:1;border-radius:50%;border:2px solid #8ea0cc;box-shadow:inset 0 0 0 4px #1a2748,inset 0 0 0 6px #8ea0cc66}
+.g-janken .jk-card.sm.back{width:26px;height:36px}.g-janken .jk-card.sm.back .jk-bk{border-width:1px;box-shadow:none}
+.g-janken .jk-lk,.g-janken .jk-lk2{font-size:11px;color:#cdd8f5;position:absolute;bottom:-1px;left:0;right:0;text-align:center;background:#0009;border-radius:0 0 8px 8px}
+.g-janken .jk-card.preview{opacity:.65;border-style:dashed}
+.g-janken .jk-card.locked{box-shadow:0 0 16px var(--c)}
+.g-janken .jk-card.md.back .jk-lk{color:#ffe08a}
+/* arena */
+.g-janken .jk-arena{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;gap:6px;min-height:150px;padding:10px 6px;border-radius:14px;border:1px solid #33466f;background:radial-gradient(120% 120% at 50% 50%,#1b2a52 0,#0c1530 70%)}
+.g-janken .jk-vs{font-weight:900;font-size:20px;color:var(--gold2);letter-spacing:.1em;text-shadow:0 0 10px #c9a24a88}
+.g-janken .jk-pick{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:112px;justify-content:center}
+.g-janken .jk-lk2{position:static;background:none;font-size:11px}
+.g-janken .jk-rround{grid-column:1/4;font-size:11px;color:var(--tx2);letter-spacing:.1em}
+.g-janken .jk-res{grid-column:1/4;font-size:17px;font-weight:800}
+.g-janken .jk-res.win{color:#8bf0b4}.g-janken .jk-res.lose{color:#ff8f8f}.g-janken .jk-res.draw{color:var(--gold2)}
+.g-janken .jk-arena.win{box-shadow:0 0 18px #4ad39a55}.g-janken .jk-arena.lose{box-shadow:0 0 18px #ff5a5f55}
+.g-janken .jk-stay{grid-column:1/4;font-size:12px;color:var(--gold2)}
+.g-janken .jk-flags{grid-column:1/4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.g-janken .jk-flag{font-size:12px;border-radius:99px;padding:1px 10px;border:1px solid var(--gold);color:var(--gold2);background:#2a2412}
+.g-janken .jk-flag.op{border-color:#ff7f9a;color:#ffb3c2;background:#2a1220}
+.g-janken .jk-card.won{animation:jkwon .6s ease-out 1.1s both}.g-janken .jk-card.lost{filter:saturate(.5) brightness(.8)}
+/* じゃん・けん・ぽいっ: face-down cards shake while the words appear, then they open (--t0 resumes after a redraw) */
+.g-janken .jk-arena.anim .jk-card.flip{animation:jkflip .45s ease-out calc(var(--t0,0ms) + 1.2s) both}
+.g-janken .jk-arena.anim .jk-res,.g-janken .jk-arena.anim .jk-stay{animation:jkfade .4s ease-out calc(var(--t0,0ms) + 1.65s) both}
+.g-janken .jk-hide{display:none}
+.g-janken .jk-arena.anim .jk-hide{display:flex;position:absolute;top:0;left:50%;margin-left:-38px;z-index:2;animation:jkshk .4s ease-in-out var(--t0,0ms) 3,jkgone .01s linear calc(var(--t0,0ms) + 1.2s) forwards}
+@media(max-width:480px){.g-janken .jk-arena.anim .jk-hide{margin-left:-32px}}
+.g-janken .jk-chant{display:none}
+.g-janken .jk-arena.anim .jk-chant{display:block;position:absolute;inset:0;pointer-events:none;z-index:4}
+.g-janken .jk-chant span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:900;font-size:30px;color:#ffe9b0;text-shadow:0 0 14px #000,0 2px 4px #000;white-space:nowrap;opacity:0}
+.g-janken .jk-chant .c1{animation:jkword .43s ease-out var(--t0,0ms) both}
+.g-janken .jk-chant .c2{animation:jkword .43s ease-out calc(var(--t0,0ms) + .43s) both}
+.g-janken .jk-chant span.c3{font-size:40px;color:#fff;animation:jkword .5s ease-out calc(var(--t0,0ms) + .86s) both}
+@keyframes jkword{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-55%) scale(1)}}
+@keyframes jkshk{0%,100%{transform:translateY(0)}45%{transform:translateY(-12px) rotate(-6deg)}70%{transform:translateY(3px)}}
+@keyframes jkgone{to{opacity:0;visibility:hidden}}
+/* no spoilers during the chant: HP, fields, discards and the side plates appear when the cards open */
+.g-janken.chanting .jk-hp,.g-janken.chanting .jk-field,.g-janken.chanting .jk-efx,.g-janken.chanting .jk-disc,.g-janken.chanting .jk-fl,.g-janken.chanting .jk-log{animation:jkopen .25s ease-out calc(var(--t0,0ms) + 1.3s) both}
+.play:has(.g-janken.chanting) [data-plate] .cn{animation:jkopen .25s ease-out 1.3s both}
+@keyframes jkopen{from{opacity:0}to{opacity:1}}
+@keyframes jkflip{0%{transform:rotateY(90deg) scale(.9);filter:brightness(.4)}100%{transform:none}}
+@keyframes jkfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes jkwon{0%{transform:scale(1)}50%{transform:scale(1.12)}100%{transform:scale(1.04)}}
+/* hand */
+.g-janken .jk-hand{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center}
+.g-janken .jk-hand.off{opacity:.72}
+.g-janken .jk-pile{appearance:none;position:relative;border:0;background:none;padding:8px 4px 4px;min-height:132px;width:100%;max-width:120px;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;transition:transform .15s}
+.g-janken .jk-pile:disabled{cursor:default}
+.g-janken .jk-pile:hover:not(:disabled){transform:translateY(-3px)}
+.g-janken .jk-pile.sel{transform:translateY(-10px);filter:drop-shadow(0 0 12px var(--gc))}
+.g-janken .jk-pile.sel .jk-card{border-color:#fff;box-shadow:0 0 18px #fff8,0 0 8px var(--c)}
+.g-janken .jk-pile.none{opacity:.28}.g-janken .jk-pile.sealed .jk-card{filter:grayscale(.9) brightness(.6)}
+.g-janken .jk-stack{position:relative;display:block;width:100%;max-width:104px}
+.g-janken .jk-sc{position:absolute;left:calc(var(--i)*3px - 5px);top:calc(var(--i)*-3px);width:100%;aspect-ratio:3/4;border-radius:10px;background:#16213f;border:1px solid #3b4d78;z-index:0}
+.g-janken .jk-stack .jk-card{position:relative;z-index:1}
+.g-janken .jk-cnt{font-weight:800;font-size:15px;background:#0a1224;border:1px solid #33466f;border-radius:99px;padding:0 10px;margin-top:2px}
+.g-janken .jk-seal{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);background:#3a1c26;border:1px solid #ff6b6b;border-radius:8px;padding:2px 8px;font-size:12px;color:#ffc0c0;white-space:nowrap;z-index:3}
+.jk-ctl{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}
+.jk-decide{min-width:200px;min-height:48px;font-weight:800;font-size:16px}
+/* panels */
+.g-janken .jk-panel,.g-janken .jk-gate{background:#101a2e;border:1px solid var(--gold);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.g-janken .jk-gate{align-items:center;text-align:center;font-weight:700}
+.g-janken .jk-prow{justify-content:center;flex-wrap:wrap;gap:8px}
+.g-janken .jk-pbtn{display:flex;align-items:center;gap:6px;min-height:46px}.g-janken .jk-pbtn .jk-ico{width:28px;height:28px}
+/* log */
+.g-janken .jk-logw{display:flex;flex-direction:column;gap:3px}
+.g-janken .jk-log{display:flex;gap:4px;flex-wrap:wrap}
+.g-janken .jk-lg{display:flex;align-items:center;gap:2px;border-radius:8px;padding:1px 4px;background:#0c1428;border:1px solid #2c3d66;font-size:11px}
+.g-janken .jk-lg i{font-style:normal;color:var(--tx2);font-size:10px;margin-right:2px}
+.g-janken .jk-lg .jk-ico{width:16px;height:16px}.g-janken .jk-lg.w{border-color:#3f9d70}.g-janken .jk-lg.l{border-color:#a34a52}.g-janken .jk-lg em{font-style:normal;font-weight:800;width:1em;text-align:center}
+.g-janken.over .jk-hand{opacity:.5}
+@media(max-width:480px){
+  .g-janken{gap:6px}
+  .g-janken .jk-card.md{width:70px;height:94px}
+  .g-janken .jk-card.sm{width:40px;height:54px}
+  .g-janken .jk-slot{min-height:68px}
+  .g-janken .jk-hand{gap:6px}
+  .g-janken .jk-pile{min-height:124px}
+}
+@media(prefers-reduced-motion:reduce){.g-janken *{animation:none!important;transition:none!important}}
+
+.g-janken .jk-side{display:flex;flex-direction:column;gap:4px;flex:0 0 auto;max-width:44%;align-items:flex-start}
+.g-janken .jk-arena .jk-decide{grid-column:1/4;margin-top:2px}
+.g-janken .jk-field{flex:1 1 auto;min-width:0}
+.g-janken .jk-card.md{width:76px;height:102px}
+.g-janken .jk-arena{min-height:120px}
+.g-janken .jk-pick{min-height:102px}
+.g-janken .jk-pile{min-height:118px;max-width:112px}
+.g-janken .jk-card.lg{max-width:92px}.g-janken .jk-stack{max-width:92px}
+@media(max-width:480px){.g-janken .jk-card.md{width:64px;height:86px}.g-janken .jk-pile{min-height:100px}.g-janken .jk-side{max-width:46%}.g-janken .jk-card.lg,.g-janken .jk-stack{max-width:70px}.g-janken .jk-pick{min-height:86px}.g-janken .jk-arena{min-height:104px;padding:6px}}

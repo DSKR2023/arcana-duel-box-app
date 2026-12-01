@@ -1,0 +1,85 @@
+/* ===== shared kit: game selection (genre tabs, cards, badges), slideshow, skill dock, 2-step preview, CPU ghost cursor, aura, touch pad, realtime runner ===== */
+/* --- selection screen --- */
+.gtabs{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.gtabs .btn{flex:0 0 auto;white-space:nowrap}
+.gtabs .gcount{font-size:11px;opacity:.75;margin-left:4px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.glist .gamecard{padding:10px;gap:4px;min-width:0}
+.glist .gamecard h3{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+.glist .gamecard .en{font-size:10px;letter-spacing:.12em;color:var(--gold);overflow-wrap:anywhere}
+.glist .gamecard .gdesc{font-size:12px;color:var(--tx2);min-height:2.6em}
+.glist .gamecard .pv{height:56px}
+.glist .gamecard .gmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11px}
+.glist .gamecard .btn{width:100%}
+.gamecard{position:relative;border-top:3px solid var(--gc,var(--line))}
+.badge{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:99px;line-height:1.5}
+.badge.new{background:#e8453c;color:#fff}.badge.dev{background:#445;color:#cfd8ff;border:1px dashed #889}
+.badge.ctl{background:#1c2c4c;color:var(--gold2);border:1px solid var(--line)}
+.badge.gen{background:#13233f;color:var(--tx2);border:1px solid var(--line)}
+.gamecard .corner{display:flex;gap:4px;margin-bottom:2px}.gamecard .corner:empty{display:none}
+.slidecard{display:flex;flex-direction:column;gap:8px}
+/* --- slideshow --- */
+.slides{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1426;--sc:#c9a24a}
+.slides .sl-stage{position:relative;min-height:190px;display:grid}
+.slides .sl-panel{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:18px 18px 14px 18px;opacity:0;visibility:hidden;transition:opacity .45s;
+  background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--sc) 34%,#0b1426) 0,#0b1426 70%)}
+.slides .sl-panel.on{opacity:1;visibility:visible}
+.slides .sl-step{font-size:12px;letter-spacing:.14em;color:var(--sc);font-weight:700}
+.slides .sl-glyph{font-size:44px;line-height:1.1;filter:drop-shadow(0 4px 8px #0008)}
+.slides .sl-head{font-size:18px;font-weight:700;color:#fff}
+.slides .sl-cap{font-size:14px;line-height:1.7;color:var(--tx);max-width:62ch}
+.slides .sl-img{grid-area:1/1;width:100%;height:100%;max-height:340px;object-fit:contain;background:#050a14;opacity:0;visibility:hidden;transition:opacity .45s}
+.slides .sl-img.on{opacity:1;visibility:visible}
+.slides .sl-icap{position:absolute;left:0;right:0;bottom:0;padding:8px 14px;background:linear-gradient(transparent,#000c);font-size:13px;color:#fff}
+.slides .sl-bar{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px 8px;background:#0a1222}
+.slides .sl-nav{min-width:36px;min-height:34px;padding:2px 10px}
+.slides .sl-dots{display:flex;gap:6px}
+.slides .sl-dots i{width:9px;height:9px;border-radius:50%;background:#3b4d78;cursor:pointer;display:block;position:relative}
+.slides .sl-dots i::after{content:"";position:absolute;inset:-8px}
+.slides .sl-dots i.on{background:var(--sc);box-shadow:0 0 6px var(--sc)}
+.slides .sl-prog{position:absolute;left:0;top:0;height:3px;background:var(--sc);width:0;opacity:.8}
+@media(prefers-reduced-motion:reduce){.slides .sl-panel,.slides .sl-img{transition:none}}
+/* --- skill dock (directly under the player's own board, centred) --- */
+.kit-dock{display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px auto 0;max-width:420px;width:100%}
+.kit-skill{--cd:0;appearance:none;display:flex;align-items:center;gap:10px;justify-content:center;min-height:46px;min-width:200px;max-width:100%;padding:8px 16px;border-radius:12px;border:1px solid var(--gold2);color:#fff;font:inherit;cursor:pointer;position:relative;overflow:hidden;
+  background:linear-gradient(#b48a38,#8f6a24);box-shadow:0 0 12px #c9a24a66}
+.kit-skill:hover:not(:disabled){filter:brightness(1.12)}
+.kit-skill .ks-name{font-weight:700}.kit-skill .ks-state{font-size:11px;opacity:.9;background:#0006;border-radius:99px;padding:1px 8px}
+.kit-skill .ks-key{font-size:11px;border:1px solid #fff8;border-radius:4px;padding:0 5px;min-width:1.4em;text-align:center}
+.kit-skill .ks-key:empty{display:none}
+.kit-skill:disabled{cursor:not-allowed;box-shadow:none}
+.kit-dock[data-state=used] .kit-skill,.kit-dock[data-state=disabled] .kit-skill{background:#2a3858;border-color:var(--line);color:var(--tx2)}
+.kit-dock[data-state=cooling] .kit-skill{background:linear-gradient(90deg,#2a3858 calc(var(--cd)*100%),#8f6a24 0)}
+.kit-skill-desc{font-size:12px;color:var(--tx2);text-align:center}
+/* --- 2-step preview --- */
+.kit-preview{position:relative;outline:2px dashed var(--gold2);outline-offset:-2px;background-image:linear-gradient(#c9a24a33,#c9a24a33);animation:kitpulse 1s ease-in-out infinite}
+.kit-preview[data-kit-label]::after{content:attr(data-kit-label);position:absolute;left:50%;bottom:100%;transform:translate(-50%,2px);white-space:nowrap;background:#101a2e;border:1px solid var(--gold);border-radius:6px;font-size:11px;padding:1px 6px;color:var(--gold2);z-index:5;pointer-events:none}
+.kit-ghost-piece{opacity:.45;pointer-events:none}
+@keyframes kitpulse{50%{outline-color:#fff;filter:brightness(1.15)}}
+@media(prefers-reduced-motion:reduce){.kit-preview{animation:none}}
+/* --- CPU ghost cursor --- */
+.kit-ghost-cursor{position:fixed;left:-3px;top:-2px;z-index:90;pointer-events:none;will-change:transform;opacity:.85;filter:drop-shadow(0 2px 4px #0009)}
+.kit-ripple{position:fixed;z-index:89;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid var(--c,#ff7f9a);pointer-events:none;animation:kitrip .5s ease-out forwards}
+@keyframes kitrip{to{transform:scale(3.2);opacity:0}}
+/* --- hesitation aura --- */
+.kit-aura-on{box-shadow:0 0 calc(6px + 18px*var(--aura,0)) calc(2px*var(--aura,0)) rgba(255,120,200,calc(.25 + .6*var(--aura,0)));transition:box-shadow .2s}
+/* --- key config --- */
+.kit-keyrow{padding:2px 0;border-bottom:1px solid #ffffff10}
+.kit-keycap{font-family:ui-monospace,monospace;font-size:12px;background:#0b1426;border:1px solid var(--line);border-radius:6px;padding:2px 8px;min-width:80px;text-align:center}
+/* --- touch pad (phones) --- */
+.kit-pad{display:none;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px auto;user-select:none;-webkit-user-select:none;touch-action:none}
+@media(hover:none),(pointer:coarse){.kit-pad{display:flex}}
+.kit-pad.always{display:flex}
+.kit-padbtn{appearance:none;min-width:58px;min-height:54px;border-radius:14px;border:1px solid var(--gold);background:#1f2f52;color:#fff;font:inherit;font-size:18px;touch-action:none}
+.kit-padbtn.on{background:#a67c2f}
+/* --- realtime runner (js/rt.js) --- */
+.rt{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-width:0}
+.rt-host{width:100%;display:flex;justify-content:center;min-width:0}
+.rt-over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:30}
+.rt-count{font-size:clamp(44px,12vw,92px);font-weight:800;color:var(--gold2);text-shadow:0 4px 18px #000b,0 0 22px #c9a24a88;animation:rtpop .9s ease-out}
+.rt-wait{background:#101a2ed9;border:1px solid var(--gold);border-radius:10px;padding:8px 14px;font-size:14px;color:var(--gold2)}
+.rt-paused{background:#101a2ee6;border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-size:18px}
+@keyframes rtpop{from{transform:scale(1.6);opacity:0}30%{opacity:1}to{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.rt-count{animation:none}}
+@media(max-width:480px){.glist{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.glist .gamecard .gdesc{min-height:0}.slides .sl-glyph{font-size:34px}.slides .sl-stage{min-height:210px}}
+@keyframes slprog{from{width:0}to{width:100%}}

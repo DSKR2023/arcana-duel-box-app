@@ -1,0 +1,42 @@
+/* level chip, achievements, story mode, unlock popups (js/meta.js + the story section of js/app.js) */
+.metabanner{position:fixed;left:50%;top:14px;transform:translate(-50%,-140%);z-index:200;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;border:1px solid var(--gold);background:#17213a;color:#fff;font-weight:700;box-shadow:0 8px 24px #000a;transition:transform .3s ease;pointer-events:none;text-align:center}
+.metabanner.on{transform:translate(-50%,0)}
+.metachip{appearance:none;display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;align-items:center;width:100%;max-width:420px;margin:0 auto;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#101a30;color:var(--tx);cursor:pointer;font:inherit;text-align:left}
+.metachip:hover{border-color:var(--gold2)}
+.metachip .lv{font-weight:900;font-size:18px;color:var(--gold2)}
+.metachip .ttl{font-size:13px;color:var(--tx2)}
+.metachip .ac{font-size:12px;color:var(--gold2);white-space:nowrap}
+.metachip .bar{grid-column:1/4;height:6px;border-radius:99px;background:#0a1224;overflow:hidden}
+.metachip .bar i,.metabar i{display:block;height:100%;background:linear-gradient(90deg,#c9a24a,#ffe08a);border-radius:99px}
+.metabar{height:10px;border-radius:99px;background:#0a1224;border:1px solid #33466f;overflow:hidden}
+.metabar.sm{height:6px;flex:1;min-width:80px}
+.metahead .big{font-size:26px}
+.achlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px}
+.ach{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0f182c;opacity:.78}
+.ach.on{opacity:1;border-color:var(--gold);background:linear-gradient(160deg,#241f12,#101a2e)}
+.ach.hid:not(.on){border-style:dashed}
+.ach .ai{font-size:24px;line-height:1}
+.ach .at{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ach .ap{display:flex;align-items:center;gap:8px}
+/* story */
+.tiercard{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#101a2e;cursor:pointer;text-align:left;color:var(--tx);font:inherit}
+.tiercard.sel{border-color:var(--gold2);box-shadow:0 0 0 2px #c9a24a55}
+.tiercard.locked{opacity:.5;cursor:not-allowed}
+.tiercard .tn{font-weight:800;font-size:16px}
+.tiercard .cl{font-size:12px;color:#8bf0b4}
+.storyfoes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.foe{display:flex;flex-direction:column;align-items:center;gap:2px;width:92px;font-size:12px}
+.foe img{width:84px;height:100px;object-fit:cover;object-position:50% 6%;border-radius:10px;border:2px solid var(--line)}
+.foe.now img{border-color:var(--gold2);box-shadow:0 0 14px #c9a24a88}
+.foe.done img{filter:grayscale(.8) brightness(.7)}
+.foe.done::after{content:"撃破";color:#8bf0b4;font-weight:800}
+.vsbanner{display:flex;align-items:center;justify-content:center;gap:16px}
+.vsbanner img{width:120px;height:150px;object-fit:cover;object-position:50% 6%;border-radius:14px;border:2px solid var(--line)}
+.vsbanner .vs{font-size:28px;font-weight:900;color:var(--gold2)}
+.gamepick{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:60vh;overflow:auto}
+.gamepick button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px}
+.gamecard.locked{opacity:.55}
+.gamecard.locked h3::before{content:"🔒 "}
+.badge.lock{background:#3a2a12;border-color:#c9a24a;color:#ffe08a}
+.ruleshort{font-size:13px;line-height:1.7;max-height:34vh;overflow:auto;padding:8px 10px;border-radius:10px;background:#0b1326;border:1px solid var(--line)}
+@media(max-width:480px){.achlist{grid-template-columns:1fr}.vsbanner img{width:96px;height:120px}}

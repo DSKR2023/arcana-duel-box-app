@@ -3,13 +3,13 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.008';
-ADB.BUILD = 8;
+ADB.VERSION = '0.0.009';
+ADB.BUILD = 9;
 // Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
 // Change it here (and tools/site_config.json) if the site moves.
 ADB.SITE = 'https://arcana-duel-box.vercel.app/play/';
 // GitHub project that holds the PC releases (the exe looks here for a newer version).
-ADB.REPO = 'DSKR2023/arcana-duel-box-app';
+ADB.REPO = 'DSKR2023/arcana-duel-box-release';   // the download project: GitHub Releases for the PC and Android versions (no source code there)
 // Optional TURN relay servers, used only when two devices cannot connect directly (strict NATs, some mobile data / school / company networks).
 // Put iceServers entries here, e.g. [{urls:['turn:turn.example.com:3478','turns:turn.example.com:443?transport=tcp'],username:'...',credential:'...'}]
 // (or set localStorage 'adb.turn' to the same JSON array). Empty = no relay. Free TURN accounts: metered.ca, Cloudflare Realtime TURN.
@@ -27,13 +27,65 @@ ADB.CHARS = {
   lumi:{bio:'対戦の準備を案内してくれる妖精。公平な受付係で、プレイアブルではない。',id:'lumi',name:'ルミ',role:'案内妖精',age:18,h:0,color:'#9be3b0',line:'ようこそ！ 対戦の準備をしましょう。',skills:{}}
 };
 ADB.CHAR_IDS=['chrono','nox','gear','sion'];
-ADB.GAMES = {
-  rune:{id:'rune',name:'ルーン・ハーベスト',en:'RUNE HARVEST',desc:'魔石を巡らせ、ゴールに蓄える'},
-  eclipse:{id:'eclipse',name:'エクリプス・グリッド',en:'ECLIPSE GRID',desc:'魔導石を挟んで反転させる'},
-  fallen:{id:'fallen',name:'フォールン・コア',en:'FALLEN CORE',desc:'導線を左右の端子へつなぐ'},
-  astral:{id:'astral_cross',name:'アストラル・クロス',en:'ASTRAL CROSS',desc:'寿命とラインの駆け引き'}
+// ===== GAME REGISTRY =====
+// Every game (the 4 built-in ones in js/games_builtin.js, the 10 newer ones in js/g_<id>.js / js/ui_<id>.js) registers itself with
+// ADB.registerGame({...}). The title / lobby / setup / how-to / result / roulette / stats all read from this registry, so adding a game
+// never means editing js/app.js. Full contract: dev_docs/GAME_API.md
+// A game can be registered in several calls (the engine file and the UI file both call it): the fields are merged, and `mod` / `ui` / `skills` are merged key by key.
+ADB.GAMES = {};            // id -> definition (see registerGame)
+ADB.mods = {};             // id -> engine module   (same objects as ADB.GAMES[id].mod)
+ADB.ui = ADB.ui || {};     // id -> UI module       (same objects as ADB.GAMES[id].ui) ; ADB.ui.kit is the shared UI kit
+ADB.GAME_IDS = [];         // ids the player can pick: enabled games (plus the disabled ones in dev mode), in display order
+ADB.ALL_GAME_IDS = [];     // every registered id, in display order
+ADB.GAME_ORDER = ['rune','eclipse','fallen','astral','slide','mines','pairs','connect','prism','worm','gdrop','janken','checker','bluff'];
+ADB.GENRES = [{id:'all',name:'すべて'},{id:'puzzle',name:'パズル・思考'},{id:'action',name:'アクション'},{id:'board',name:'ボード・心理戦'},{id:'classic',name:'既存'}];
+// dev mode: games registered with enabled:false are hidden from the selection UI. Open the page with ?dev=1 (or #dev), or run localStorage.setItem('adb.dev','true'), to test them.
+ADB.devMode = () => { try { return localStorage.getItem('adb.dev') === 'true' || /[?&#]dev(=1|=true)?(&|$)/.test((location.search || '') + (location.hash || '')); } catch (e) { return false; } };
+ADB.registerGame = function (d) {
+  if (!d || !d.id) throw new Error('registerGame: id is required');
+  const g = ADB.GAMES[d.id] = ADB.GAMES[d.id] || { id: d.id, enabled: true, genre: 'puzzle', control: 'mouse', flavour: 'turn', runner: 'lockstep', rules: null, howto: [], slides: null, hidden: false };
+  const MERGE = { mod: ADB.mods, ui: ADB.ui };
+  for (const k in d) {
+    const v = d[k];
+    if (k === 'mod' || k === 'ui') { const reg = MERGE[k]; if (v) { if (!reg[d.id]) reg[d.id] = v; else if (reg[d.id] !== v) Object.assign(reg[d.id], v); } g[k] = reg[d.id] || (reg[d.id] = {}); }
+    else if (k === 'skills') { for (const c in v) { const ch = ADB.CHARS[c]; if (ch) { ch.skills = ch.skills || {}; ch.skills[d.id] = v[c]; } } }
+    else g[k] = v;
+  }
+  if (!g.mod) g.mod = ADB.mods[d.id] = ADB.mods[d.id] || {};
+  if (!g.ui) g.ui = ADB.ui[d.id] = ADB.ui[d.id] || {};
+  if (g.flavour === 'rt' && g.runner === 'lockstep' && g.mod.tickHz == null) g.mod.tickHz = 30;
+  ADB.refreshGameIds();
+  return g;
 };
-ADB.GAME_IDS=['rune','eclipse','fallen','astral'];
+ADB.refreshGameIds = function () {
+  const rank = id => { const i = ADB.GAME_ORDER.indexOf(id); return i < 0 ? 999 : i; };
+  const all = Object.keys(ADB.GAMES).sort((a, b) => rank(a) - rank(b));
+  const dev = ADB.devMode();
+  ADB.ALL_GAME_IDS.length = 0; ADB.ALL_GAME_IDS.push(...all);
+  ADB.GAME_IDS.length = 0; ADB.GAME_IDS.push(...all.filter(id => ADB.GAMES[id].enabled !== false || dev));
+};
+// hooks that may live on the definition or on the engine module (e.g. cover / view / scores / panic): ADB.hook(id,'cover')
+ADB.hook = (id, name) => { const d = ADB.GAMES[id]; return d ? (d[name] || (d.mod && d.mod[name]) || null) : null; };
+// default rules = values from the `rules` schema, overridden by mod.defaults()
+ADB.defaultRules = id => {
+  const d = ADB.GAMES[id] || {}; const o = {};
+  (d.rules || []).forEach(f => { if (f && f.k) o[f.k] = f.def; });
+  return Object.assign(o, d.mod && d.mod.defaults ? d.mod.defaults() : {});
+};
+// ADB.CHARS[c].skills[gameId] = [skillName, description]. Games add theirs with registerGame({skills:{chrono:[..],nox:[..],gear:[..],sion:[..]}}).
+// Safe accessor used by every screen (never throws when a game has not defined a skill yet).
+ADB.skillOf = (c, g) => { const ch = ADB.CHARS[c]; const s = ch && ch.skills && ch.skills[g]; return s || ['(未設定)', '']; };
+// ===== CPU strength tiers (spec 2.1): the Lv.1-10 setting maps onto EASY / NORMAL / HARD =====
+ADB.cpuTier = lv => { lv = ADB.lv(lv); return lv <= 3 ? 'easy' : lv <= 7 ? 'normal' : 'hard'; };
+ADB.TIER_NAMES = { easy: '初級(EASY)', normal: '中級(NORMAL)', hard: '上級(HARD)' };
+// 0..1 position of the level inside its tier (Lv1->0, Lv3->1 | Lv4->0, Lv7->1 | Lv8->0, Lv10->1)
+ADB.cpuTierPos = lv => { lv = ADB.lv(lv); return lv <= 3 ? (lv - 1) / 2 : lv <= 7 ? (lv - 4) / 3 : (lv - 8) / 2; };
+// Per-tier numeric parameter. table = {easy:v, normal:v, hard:v}; v is a number, or [atTierStart, atTierEnd] to interpolate across the tier's levels.
+//   ADB.cpuParam(5, {easy:0.5, normal:[0.3,0.1], hard:0})  -> 0.3 - 0.2*(1/3)
+ADB.cpuParam = (lv, table) => { const v = table[ADB.cpuTier(lv)]; if (Array.isArray(v)) { const t = ADB.cpuTierPos(lv); return v[0] + (v[1] - v[0]) * t; } return v; };
+// How long the CPU "thinks" before acting, in ms (spec 2.2: 1.2-2.5 s including the ghost-cursor wander). Random inside the tier's range.
+ADB.CPU_THINK = { easy: [1800, 2500], normal: [1200, 2400], hard: [1200, 2000] };
+ADB.cpuThink = (lv, rnd) => { const r = (ADB.CPU_THINK[ADB.cpuTier(lv)]); return r[0] + (rnd ? rnd() : Math.random()) * (r[1] - r[0]); };
 // seeded rng stored in a state object field `rs`
 ADB.rnd = function(o){ let t=(o.rs=(o.rs+0x6D2B79F5)|0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; };
 ADB.rint = (o,n)=>Math.floor(ADB.rnd(o)*n);

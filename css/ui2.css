@@ -7,6 +7,12 @@
 .jkface{font-size:44px;line-height:1}.jkface.big{font-size:64px}
 .jkcard:hover:not(:disabled){transform:translateY(-4px);border-color:var(--gold2)}
 .jkrow.reveal{align-items:center;gap:18px}.jkside{text-align:center;display:flex;flex-direction:column;gap:4px;align-items:center}.jkvs{font-weight:800;color:var(--gold2);font-size:22px}
+/* "じゃん・けん・ぽいっ" before the cards open */
+.jkrow.shaking .jkface.big{animation:jkshake .4s ease-in-out 3}
+.jkchant.beat{animation:jkbeat .38s ease-out}
+@keyframes jkshake{0%,100%{transform:translateY(0)}45%{transform:translateY(-14px) rotate(-8deg)}70%{transform:translateY(3px)}}
+@keyframes jkbeat{0%{transform:scale(.7);opacity:.2}50%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.jkrow.shaking .jkface.big,.jkchant.beat{animation:none}}
 
 /* mode select preview */
 .modecard.sel{border-color:var(--gold2);box-shadow:0 0 0 2px #c9a24a55}

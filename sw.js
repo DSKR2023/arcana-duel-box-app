@@ -1,13 +1,25 @@
 // ARCANA DUEL BOX service worker: lets the game be installed and played offline.
 // Strategy: pictures/icons come from the cache first; code/pages try the network first (so updates arrive) and fall back to the cache.
 // VERSION is written by tools/version.js (it equals ADB.VERSION in js/core.js): do not edit by hand. Old caches are deleted on activate.
-const VERSION='0.0.008',CACHE='adb-'+VERSION;
+const VERSION='0.0.009',CACHE='adb-'+VERSION;
 const CORE=[
   './',
   'index.html',
   'manifest.webmanifest',
   'css/style.css',
   'css/ui2.css',
+  'css/kit.css',
+  'css/meta.css',
+  'css/g_slide.css',
+  'css/g_mines.css',
+  'css/g_pairs.css',
+  'css/g_connect.css',
+  'css/g_prism.css',
+  'css/g_worm.css',
+  'css/g_gdrop.css',
+  'css/g_janken.css',
+  'css/g_checker.css',
+  'css/g_bluff.css',
   'js/core.js',
   'js/audio.js',
   'js/rune.js',
@@ -19,12 +31,38 @@ const CORE=[
   'js/ui_eclipse.js',
   'js/ui_astral.js',
   'js/ui_fallen.js',
+  'js/ui_kit.js',
+  'js/rt.js',
   'js/replay.js',
   'js/anim.js',
   'js/first.js',
   'js/voice.js',
   'js/cutin.js',
   'js/demo.js',
+  'js/slideshow.js',
+  'assets/slides/manifest.js',
+  'js/games_builtin.js',
+  'js/g_slide.js',
+  'js/g_mines.js',
+  'js/g_pairs.js',
+  'js/g_connect.js',
+  'js/g_prism.js',
+  'js/g_worm.js',
+  'js/g_gdrop.js',
+  'js/g_janken.js',
+  'js/g_checker.js',
+  'js/g_bluff.js',
+  'js/ui_slide.js',
+  'js/ui_mines.js',
+  'js/ui_pairs.js',
+  'js/ui_connect.js',
+  'js/ui_prism.js',
+  'js/ui_worm.js',
+  'js/ui_gdrop.js',
+  'js/ui_janken.js',
+  'js/ui_checker.js',
+  'js/ui_bluff.js',
+  'js/meta.js',
   'js/net.js',
   'js/relay.js',
   'js/images.js',
@@ -62,9 +100,16 @@ const ASSETS=[
   'assets/sion_skill.webp',
   'assets/sion_win.webp'
 ];
+// Slideshow screenshots (assets/slides/): the list comes from assets/slides/manifest.js (window.ADB_SLIDES), so adding a picture never means editing this file.
+// importScripts() also makes the browser re-check this worker whenever the manifest changes. A missing manifest / picture never breaks the install.
+const SLIDES=[];
+try{importScripts('assets/slides/manifest.js');const m=self.ADB_SLIDES||{};for(const k in m)for(const s of m[k]||[])if(s&&typeof s.src==='string'&&!/^([a-z]+:|\/)/i.test(s.src))SLIDES.push(s.src);}catch(err){}
 // 'reload' below = always fetch fresh copies of the files, never the browser's HTTP cache
 self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll([...CORE,...ASSETS].map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c=>{
+    await c.addAll([...CORE,...ASSETS].map(u=>new Request(u,{cache:'reload'})));
+    await Promise.allSettled([...new Set(SLIDES)].map(u=>c.add(new Request(u,{cache:'reload'}))));
+  }).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('adb-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));

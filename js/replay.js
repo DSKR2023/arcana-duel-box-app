@@ -5,6 +5,7 @@ const pn=(x,y)=>COL[x]+(y+1);
 const nm=(room,seat)=>room.players[seat].name;
 // ---------- per-move description (computed on the authority, sent to guests) ----------
 RP.describe=function(g,prev,a,r,seat){
+  const gd=ADB.GAMES[g];if(gd&&gd.describe)return gd.describe(prev,a,r,seat)||'';   // newer games supply their own (registerGame({describe}))
   const ev=r.ev||[],s=r.s;let t='';
   if(g==='rune'){const N=prev.N,i=seat===0?a.c:a.c-(N+1),R=ADB.rune;
     t=`穴${i+1}の${ev.filter(e=>e.e==='drop').length}個を配布`;
@@ -43,6 +44,7 @@ RP.describeFc=function(evs,names){const out=[];
 function lineOf(s,w){const n=s.n,L=s.L;for(let y=0;y<n;y++)for(let x=0;x<n;x++)for(const[dx,dy,nm_]of[[1,0,'横'],[0,1,'縦'],[1,1,'斜め'],[1,-1,'斜め']]){const cs=[];
   for(let k=0;k<L;k++){const nx=x+dx*k,ny=y+dy*k;if(nx<0||ny<0||nx>=n||ny>=n)break;const c=s.c[ny*n+nx];if(!c||c.o!==w)break;cs.push(pn(nx,ny));}if(cs.length===L)return{cells:cs,dir:nm_};}return null;}
 RP.explain=function(room,res,hist){
+  const gd0=ADB.GAMES[room.gameId];if(gd0&&gd0.explain)return gd0.explain(room,res,hist);   // newer games: registerGame({explain})
   const g=room.gameId,names=room.players.map(p=>p.name),w=res.winner,L=[];let head='';
   const last=hist[hist.length-1]&&hist[hist.length-1].s;const ev=hist.flatMap((e,i)=>(e.ev||[]).map(x=>({...x,_i:i,_seat:e.seat})));
   const ln=w>=0?names[1-w]:'',wn=w>=0?names[w]:'';
@@ -81,7 +83,7 @@ RP.explain=function(room,res,hist){
       L.push(`${names[s]}(${s?'×':'○'}):行動${mine.length}回・特殊記号${sp}回・スキル${mine.filter(e=>/^【/.test(e.desc)).length}回・踏んだ罠${mine.filter(e=>/相手の罠/.test(e.desc)).length}回`);}
     if(w>=0)L.push(`決め手の一手:第${hist.length-1}手「${lastDesc}」`);
   }
-  return{head,lines:L};};
+  return head?{head,lines:L}:null;};
 // ---------- replay panel ----------
 RP.panel=function(room,hist){
   const g=room.gameId;let i=hist.length-1,timer=null;
@@ -91,7 +93,9 @@ RP.panel=function(room,hist){
   list.append(...items);
   function show(k){i=Math.max(0,Math.min(hist.length-1,k));const e=hist[i];slider.value=String(i);
     if(g==='fallen'){stage.replaceChildren(fcStage(e.s,room));}
-    else{const out=ADB.ui[g].render({s:e.s,vs:0,act:-1,submit(){},refresh(){},players:room.players,replay:true});stage.replaceChildren(out.el);}
+    else if(ADB.ui[g].render){const out=ADB.ui[g].render({s:e.s,vs:0,act:-1,submit(){},refresh(){},players:room.players,replay:true});stage.replaceChildren(out.el);}
+    else if(ADB.ui[g].replayStage){stage.replaceChildren(ADB.ui[g].replayStage(e.s,room));}   // real-time games: ui.replayStage(state, room) -> element
+    else stage.replaceChildren(h('div',{class:'mut'},'(この種目は盤面の再生に対応していません)'));
     cap.replaceChildren(h('b',{class:'gold'},i===0?'対戦開始':`第${i}手 / 全${hist.length-1}手`),' ',e.seat!=null&&e.seat>=0&&i>0?h('span',null,`【${room.players[e.seat].name}】`):'',e.desc||'');
     items.forEach((it,k2)=>it.classList.toggle('cur',k2===i));const cur=items[i];if(cur&&list.scrollHeight>list.clientHeight)list.scrollTop=Math.max(0,cur.offsetTop-list.offsetTop-60);}
   function stop(){if(timer){clearInterval(timer);timer=null;}play.textContent='▶ 自動再生';}

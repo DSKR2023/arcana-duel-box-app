@@ -290,8 +290,7 @@ U.mount=function(cx){
     if(acc[seat]>=iv){acc[seat]-=iv;if(!grounded(seat))p.y=Math.floor(p.y)+1;}
     if(grounded(seat)){lockT[seat]+=dt;if(lockT[seat]>0.35){lockT[seat]=0;lockNow(seat);}}else lockT[seat]=0;}
   let raf;
-  function loop(now){
-    if(!alive)return;raf=requestAnimationFrame(loop);if(!isWide&&mainOf()!==mainSeat)size();const dt=paused?0:Math.min(0.1,(now-last)/1000);last=now;
+  function sim(dt,now){                // one step of the game (the picture is drawn by loop())
     if(!paused&&!fs.over&&!cx.done){
       if(tg){tg.age+=dt;if(tg.age>15||fs.b[activeSeat()].mana<5)tgEnd();}
       if(mode!=='local'){elapsed+=dt*1000;
@@ -310,6 +309,14 @@ U.mount=function(cx){
         else if(elapsed>=ADB.TIME.eventMax&&!cx.done){finish(F.byTime(fs),'time');}}
       curT+=dt;if(curT>0.2&&mode==='online'&&cx.send&&fp[me]){curT=0;cx.send({t:'fcc',seat:me,x:fp[me].x,y:fp[me].y,m:fp[me].m});}
     }
+  }
+  // A hidden tab gets no animation frames. Online that would stop this side's falling piece (switching tabs to avoid losing) or, for the
+  // host, freeze the opponent too: keep the game running from a timer (timers in hidden tabs run about once a second: catch up in small steps).
+  const hiddenPump=setInterval(()=>{if(!alive||!document.hidden||mode!=='online')return;const now=performance.now();let rest=Math.min(2,(now-last)/1000);last=now;
+    while(rest>0&&alive&&!fs.over&&!cx.done){const d=Math.min(0.1,rest);rest-=d;sim(d,now);}},250);
+  function loop(now){
+    if(!alive)return;raf=requestAnimationFrame(loop);if(!isWide&&mainOf()!==mainSeat)size();const dt=paused?0:Math.min(0.1,Math.max(0,(now-last)/1000));last=now;
+    sim(dt,now);
     const nowp=performance.now();
     for(let i=fx.length-1;i>=0;i--)if(nowp-fx[i].t>400)fx.splice(i,1);
     for(let i=gfall.length-1;i>=0;i--)if(nowp-gfall[i].t>gfall[i].d+50)gfall.splice(i,1);
@@ -354,7 +361,7 @@ U.mount=function(cx){
   updatePanel();
   const root=h('div',{class:'fcroot',style:{width:'100%'}},el,ctl);
   raf=requestAnimationFrame(loop);
-  return{el:root,destroy(){alive=false;cancelAnimationFrame(raf);document.documentElement.classList.remove('fc-lp');document.removeEventListener('keydown',key);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('resize',size);
+  return{el:root,destroy(){alive=false;cancelAnimationFrame(raf);clearInterval(hiddenPump);document.documentElement.classList.remove('fc-lp');document.removeEventListener('keydown',key);document.removeEventListener('keydown',kd);document.removeEventListener('keyup',ku);window.removeEventListener('resize',size);
       if(cutWrap&&ADB.cutin&&ADB.cutin.show===cutWrap)ADB.cutin.show=cutOrig;},
     getState:()=>fs,getPiece:s=>fp[s],onMsg:m=>cx.onMsg(m),setState(s){fs=s;},
     // pause menu hooks (app.js): freeze falling / timers / CPU / clocks; busy() = a skill target is being picked; cancelModal() = cancel it (true when consumed)

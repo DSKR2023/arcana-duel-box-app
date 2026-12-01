@@ -1,5 +1,5 @@
 (function(G){
-const ADB=G.ADB;ADB.ui={};
+const ADB=G.ADB;ADB.ui=ADB.ui||{};
 const h=ADB.h=function(tag,a,...c){const e=document.createElement(tag);
   for(const k in(a||{})){const v=a[k];if(v==null||v===false)continue;
     if(k==='class')e.className=v;else if(k==='style'){for(const sk in v){if(sk.startsWith('--'))e.style.setProperty(sk,v[sk]);else e.style[sk]=v[sk];}}else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);

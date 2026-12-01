@@ -24,14 +24,28 @@ function walk(dir,rel,items){
     items.push({f:id,c:rel[0].normalize('NFC'),k:rel.slice(1).join('/').normalize('NFC'),n:path.basename(e.name,ext).normalize('NFC'),src:p,size:st.size,mtime:st.mtimeMs});
   }
 }
+// voices that sound "in a room" are replaced by cleaned copies (tools/voice_clean.py, settings in tools/voice_clean.json; originals untouched)
+function useCleaned(src,items,quiet){
+  if(!fs.existsSync(path.join(__dirname,'voice_clean.json')))return;
+  const out=path.join(root,'dist','_voice_clean');
+  const {spawnSync}=require('child_process');
+  for(const py of ['python','py','python3']){
+    const r=spawnSync(py,[path.join(__dirname,'voice_clean.py'),src,'--out',out,'--quiet'],{encoding:'utf8'});
+    if(r.status===0){if(r.stdout&&r.stdout.trim()&&!quiet)console.log(r.stdout.trim());break;}
+  }
+  for(const it of items){const q=path.join(out,path.relative(src,it.src));
+    try{const st=fs.statSync(q);if(st.mtimeMs>=it.mtime-2000){it.src=q;it.size=st.size;it.mtime=st.mtimeMs;}}catch(e){}}
+}
 function sync(src,outDir,quiet){
   src=src||defaultSrc();outDir=path.resolve(root,outDir||'voice');
   if(!fs.existsSync(src)){if(!quiet)console.log('[voice] source folder not found: '+src+'  (nothing copied; the existing voice/ is kept)');return{ok:false,total:0};}
   const items=[];walk(src,[],items);items.sort((a,b)=>(a.c+'/'+a.k+'/'+a.n).localeCompare(b.c+'/'+b.k+'/'+b.n,'ja'));
+  useCleaned(src,items,quiet);
   fs.mkdirSync(outDir,{recursive:true});
   let added=0,updated=0,removed=0;const keep=new Set();
   for(const it of items){keep.add(it.f);const dst=path.join(outDir,it.f);let need=true;
     try{const s=fs.statSync(dst);need=!(s.size===it.size&&s.mtimeMs>=it.mtime-2000);}catch(e){}
+    if(!need&&it.src.includes('_voice_clean')){need=!fs.readFileSync(dst).equals(fs.readFileSync(it.src));}
     if(need){const had=fs.existsSync(dst);fs.copyFileSync(it.src,dst);if(had)updated++;else added++;}}
   for(const f of fs.readdirSync(outDir))if(/^[0-9a-f]{12}\.[a-z0-9]+$/.test(f)&&!keep.has(f)){fs.unlinkSync(path.join(outDir,f));removed++;}
   const list=items.map(({f,c,k,n})=>({f,c,k,n}));

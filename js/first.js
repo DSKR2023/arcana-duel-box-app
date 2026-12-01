@@ -13,15 +13,24 @@ function clear(){modals.forEach(m=>m.remove());modals=[];}
 F.cancel=function(){clear();cur=null;};
 F.active=()=>!!cur;
 const cardBtn=(c,on,dis)=>h('button',{class:'btn jkcard',disabled:!!dis,'aria-label':c.name,onclick:()=>on(c.k)},h('div',{class:'jkface'},c.face),h('div',null,c.name));
-function pickModal(title,sub,on){clear();let m;const row=h('div',{class:'jkrow'},CARDS.map(c=>cardBtn(c,k=>{[...row.children].forEach(b=>b.disabled=true);row.dataset.picked=String(k);msg.textContent='相手を待っています…';on(k);})));
+const vo=(k)=>{try{ADB.voice&&ADB.voice.event('first',{k});}catch(e){}};   // voice lines (tools/voice_new_games.json)
+function pickModal(title,sub,on){clear();let m;if(title==='じゃんけん')vo('start');const row=h('div',{class:'jkrow'},CARDS.map(c=>cardBtn(c,k=>{[...row.children].forEach(b=>b.disabled=true);row.dataset.picked=String(k);msg.textContent='相手を待っています…';vo('call');on(k);})));
   const msg=h('div',{class:'mut center'},sub||'');m=show([h('h3',{class:'center'},title),h('div',{class:'mut center'},'札を1枚選んでください(グー > チョキ > パー > グー)'),row,msg]);return m;}
+const CHANT=[['じゃん…',0],['けん…',430],['ぽいっ！',860]],CHANT_MS=1200;   // the cards open only after "じゃん・けん・ぽいっ"
 function revealModal(aLabel,a,bLabel,b,w,after){clear();
-  const side=(lab,c)=>h('div',{class:'jkside'},h('div',{class:'mut'},lab),h('div',{class:'jkface big'},CARDS[c].face),h('div',null,CARDS[c].name));
+  const face=h('div',{class:'jkface big'},'✊'),face2=h('div',{class:'jkface big'},'✊'),nm=h('div',null,'　'),nm2=h('div',null,'　');
+  const side=(lab,f,n)=>h('div',{class:'jkside'},h('div',{class:'mut'},lab),f,n);
   const txt=w===-1?'あいこ!もう一度':w===0?`${aLabel}の勝ち!`:`${bLabel}の勝ち!`;
-  const mine=show([h('h3',{class:'center'},'じゃんけん'),h('div',{class:'jkrow reveal'},side(aLabel,a),h('div',{class:'jkvs'},'VS'),side(bLabel,b)),h('div',{class:'center gold big',style:{fontSize:'20px'}},txt)]);
-  // close THIS result screen only (a newer modal, e.g. the next round's card choice, must stay)
-  ADB.snd.play(w===-1?'click':'extra');setTimeout(()=>{if(modals.includes(mine)){clear();after&&after();}},1900);}
-function chooseModal(title,on){clear();show([h('h3',{class:'center'},title),h('div',{class:'mut center'},'先に動く「先攻」と、あとから動く「後攻」のどちらにしますか?'),
+  const msg=h('div',{class:'center gold big jkchant',style:{fontSize:'26px',minHeight:'1.6em'}},'');
+  const mine=show([h('h3',{class:'center'},'じゃんけん'),h('div',{class:'jkrow reveal shaking'},side(aLabel,face,nm),h('div',{class:'jkvs'},'VS'),side(bLabel,face2,nm2)),msg]);
+  const row=mine.querySelector('.jkrow'),live=()=>modals.includes(mine);
+  CHANT.forEach(([word,at])=>setTimeout(()=>{if(!live())return;msg.textContent=word;msg.classList.remove('beat');void msg.offsetWidth;msg.classList.add('beat');ADB.snd.play('tick');},at));
+  setTimeout(()=>{if(!live())return;row.classList.remove('shaking');
+    face.textContent=CARDS[a].face;face2.textContent=CARDS[b].face;nm.textContent=CARDS[a].name;nm2.textContent=CARDS[b].name;msg.textContent=txt;msg.style.fontSize='20px';
+    ADB.snd.play(w===-1?'click':'extra');
+    // close THIS result screen only (a newer modal, e.g. the next round's card choice, must stay)
+    setTimeout(()=>{if(live()){clear();after&&after();}},1900);},CHANT_MS);}
+function chooseModal(title,on){clear();if(title==='あなたの勝ち!')vo('win');show([h('h3',{class:'center'},title),h('div',{class:'mut center'},'先に動く「先攻」と、あとから動く「後攻」のどちらにしますか?'),
   h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',onclick:()=>{clear();on(true);}},'先攻(先に動く)'),h('button',{class:'btn',onclick:()=>{clear();on(false);}},'後攻(あとに動く)'))]);}
 // ---------- CPU / local ----------
 function runMethod(m,o,cb){clear();if(m==='janken')cpuJanken(o,cb);else chooseModal('先攻・後攻を選ぶ',f=>cb(f?0:1));}
@@ -35,8 +44,13 @@ function cpuJanken(o,cb){
   pickModal('じゃんけん',`あなた vs ${o.cpuName||'CPU'}`,k=>{const c=Math.floor(Math.random()*3);const w=verdict(k,c);
     setTimeout(()=>revealModal('あなた',k,o.cpuName||'CPU',c,w,()=>{
       if(w===-1)return cpuJanken(o,cb);
+      try{ADB.meta&&ADB.meta.jankenFirst(w===0);}catch(e){}
       if(w===0)chooseModal('あなたの勝ち!',f=>cb(f?0:1));
       else{const f=Math.random()<.5;ADB.toast(`${o.cpuName||'CPU'}が${f?'先攻':'後攻'}を選びました`);cb(f?1:0);}}),350);});}
+// rock-paper-scissors against the CPU for another purpose (story mode: the winner chooses the game). cb(0) = you won, cb(1) = the CPU won
+F.duel=function(o,cb){clear();
+  pickModal('じゃんけん(勝つとゲームを選べる)',`あなた vs ${o.cpuName||'CPU'}`,k=>{const c=Math.floor(Math.random()*3);const w=verdict(k,c);
+    setTimeout(()=>revealModal('あなた',k,o.cpuName||'CPU',c,w,()=>{if(w===-1)return F.duel(o,cb);cb(w);}),350);});};
 // ---------- online ----------
 function hostJanken(o,cb){cur={o,cb,role:'host',mine:null,theirs:null};clear();
   o.send({t:'jk',st:'start'});openHostPick();}
@@ -48,6 +62,7 @@ function maybeResolve(){if(!cur||cur.role!=='host'||cur.mine==null||cur.theirs==
   revealModal('あなた',a,o.names[1],b,w,()=>{
     if(!cur)return;
     if(w===-1){o.send({t:'jk',st:'again'});openHostPick();return;}
+    try{ADB.meta&&ADB.meta.jankenFirst(w===0);}catch(e){}
     if(w===0)chooseModal('あなたの勝ち!',f=>finishHost(f?0:1,0));
     else{o.send({t:'jk',st:'ask'});show([h('h3',{class:'center'},`${o.names[1]}の勝ち!`),h('div',{class:'mut center'},`${o.names[1]}が、先攻・後攻を選んでいます…`)]);}});}
 function finishHost(first,winner){const o=cur&&cur.o,cb=cur&&cur.cb;if(!o)return;o.send({t:'jk',st:'done',first,by:winner});clear();cur=null;cb(first);}

@@ -26,6 +26,14 @@ need.push('index.html','manifest.webmanifest');
 const missing=need.filter(f=>!inSw(f));
 if(missing.length)fail('sw.js does not precache these files (add them to CORE/ASSETS in sw.js): '+missing.join(', '));
 for(const f of need)if(!fs.existsSync(path.join(root,f)))fail('missing file: '+f);
+// slideshow screenshots: assets/slides/manifest.js lists them (sw.js precaches them by reading the same manifest) -> every listed file must exist
+try{
+  const sandbox={};sandbox.window=sandbox;require('vm').runInNewContext(rd('assets/slides/manifest.js'),sandbox);
+  const sl=sandbox.ADB_SLIDES||{};let ns=0;
+  for(const id of Object.keys(sl))for(const s of sl[id]||[]){ns++;if(!s||!s.src)fail('assets/slides/manifest.js: an entry of '+id+' has no src');
+    if(!/^(https?:|data:)/.test(s.src)&&!fs.existsSync(path.join(root,s.src)))fail('assets/slides/manifest.js: missing slide image '+s.src);}
+  if(ns)console.log('slideshow: '+ns+' screenshot(s) listed in assets/slides/manifest.js');
+}catch(e){if(e&&e.code==='ENOENT')console.log('(no assets/slides/manifest.js)');else fail('assets/slides/manifest.js: '+(e&&e.message||e));}
 
 // ---- voices: refresh voice/ from the voice folder (if it exists on this PC), then ship whatever voice/ holds ----
 // --no-voice : leave the voices out of this build (used for the public GitHub Pages build, so nobody can download them)

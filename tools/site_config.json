@@ -1,4 +1,5 @@
 {
   "repo": "DSKR2023/arcana-duel-box-app",
-  "vercelProject": "arcana-duel-box"
+  "vercelProject": "arcana-duel-box",
+  "releaseRepo": "DSKR2023/arcana-duel-box-release"
 }
