@@ -192,7 +192,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
   let sel=app.lobbySel&&shown.includes(app.lobbySel)?app.lobbySel:shown[0];app.lobbySel=sel;
   const slideHolder=h('div');
   const slideBox=g=>h('div',{class:'card slidecard'},h('div',{class:'row'},h('b',null,`「${GD(g).name}」の遊び方`),h('span',{class:'mut'},'(カードの「📖 遊び方を見る」で切り替わります。文字の説明は6秒ごと/◀▶で送れます)')),ADB.slideshow(g),
-    h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',disabled:!can||GD(g).implemented===false||!ADB.meta.isOpen(g),onclick:()=>hostSetGame(g)},ADB.meta.isOpen(g)?'このゲームで遊ぶ':'🔒 ストーリーで勝って解放')));
+    h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',disabled:!can||GD(g).implemented===false||!ADB.meta.isOpen(g),onclick:()=>hostSetGame(g)},ADB.meta.isOpen(g)?'このゲームで遊ぶ':ADB.meta.lockShort(g))));
   // with many games the slides sit below the cards: bring them into view when another card is picked (as little scrolling as needed)
   const showSlides=()=>{try{slideHolder.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}};
   const list=h('div',{class:'cards glist'},shown.map(g=>{const d=GD(g);const pend=d.implemented===false;const lock=!ADB.meta.isOpen(g);
@@ -203,9 +203,9 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
       h('div',{class:'corner'},d.isNew?h('span',{class:'badge new'},'NEW'):null,d.enabled===false?h('span',{class:'badge dev'},'DEV'):null),
       h('h3',null,d.name),h('div',{class:'en'},d.en),h('div',{class:'gdesc'},d.desc),h('div',{class:'pv'},gamePreview(g)),
       h('div',{class:'gmeta'},h('span',{class:'badge ctl',title:d.control==='keyboard'?'キーボードだけで遊びます':'マウス/タップだけで遊びます'},d.control==='keyboard'?'⌨ キーボード':'🖱 マウス/タップ'),GENRE_NAME[d.genre]?h('span',{class:'badge gen'},({puzzle:'🧩 ',action:'⚡ ',board:'♟ '}[d.genre]||'')+GENRE_NAME[d.genre]):null),
-      h('div',{class:'mut'},lock?'ストーリーモードで、このゲームに勝つと解放されます':'戦績:'+statLine(g)),
+      h('div',{class:'mut'},lock?ADB.meta.lockHint(g):'戦績:'+statLine(g)),
       h('div',{class:'gbtns'},h('button',{type:'button',class:'btn sm gbtn-how',onclick:pickSlides},'📖 遊び方を見る'),
-        h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?'🔒 未解放':'▶ 遊ぶ')));}));
+        h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?ADB.meta.lockShort(g):'▶ 遊ぶ')));}));
   slideHolder.append(slideBox(sel));
   const tabsEl=tabsOn?h('div',{class:'gtabs',role:'tablist','aria-label':'ジャンル'},ADB.GENRES.filter(t=>tabOf(t.id).length).map(t=>h('button',{class:'btn sm'+(tab===t.id?' on':''),role:'tab','aria-selected':tab===t.id,onclick:()=>{ADB.snd.play('click');app.lobbyTab=t.id;render();}},t.name,h('span',{class:'gcount'},String(tabOf(t.id).length))))):null;
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>{closeNet();go('mode');}),h('h2',null,'ミニゲームを選択'),h('span',{class:'mut'},{npc:'CPUとの勝負',online:'ほかのプレイヤーと勝負',local:'ローカル'}[app.mode])),
@@ -220,7 +220,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
     h('div',{style:{height:'90px'}}));};
 function resetStats(){const m=ADB.modal(h('div',{class:'col'},h('h3',null,'通算戦績をリセットしますか?'),h('div',{class:'mut'},'すべての種目の勝敗が0に戻ります。接続・名前・設定は維持されます。'),
   h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{ADB.ALL_GAME_IDS.forEach(g=>app.room.stats[g]={w:[0,0],d:0});m.remove();pushRoom();ADB.toast('戦績をリセットしました');}},'リセットする'),h('button',{class:'btn',onclick:()=>m.remove()},'キャンセル'))));}
-function hostSetGame(g,rand){const r=app.room;if(!ADB.meta.isOpen(g)){ADB.toast('このゲームは、ストーリーモードで勝つと解放されます');return;}r.gameId=g;r.rules=ADB.defaultRules(g);app.lobbySel=g;r.phase='setup';resetReady();ADB.snd.play('click');if(rand)ADB.toast('抽選結果:'+gname(g));app.screen='setup';pushRoom();}
+function hostSetGame(g,rand){const r=app.room;if(!ADB.meta.isOpen(g)){ADB.toast('このゲームは、'+ADB.meta.lockHint(g));return;}r.gameId=g;r.rules=ADB.defaultRules(g);app.lobbySel=g;r.phase='setup';resetReady();ADB.snd.play('click');if(rand)ADB.toast('抽選結果:'+gname(g));app.screen='setup';pushRoom();}
 const charPicker=(sel,on,ed)=>h('div',{class:'charpick'},ADB.CHAR_IDS.map(c=>h('div',{class:'charcard'+(sel===c?' sel':''),role:'button',tabindex:ed?'0':'-1','aria-pressed':sel===c,onclick:()=>{if(ed)on(c);},style:{opacity:ed?1:.7}},
   h('img',{src:ADB.img(c,'normal'),alt:'',style:{width:'100%',height:'96px',objectFit:'cover',objectPosition:'50% 6%',display:'block'}}),h('div',null,ADB.CHARS[c].name))));
 SCREENS.setup=()=>{const r=app.room,g=r.gameId,online=isOnline(),guest=online&&app.role==='guest',me=seatMe(),connected=online?app.netState==='connected':true;
@@ -260,7 +260,7 @@ function guestGameCheck(){const r=app.room;if(!r||!isOnline()||app.role!=='guest
   if(!g||r.phase!=='setup'||ADB.meta.isOpen(g)||app.guestOK===g||app.asking===g)return;
   app.asking=g;const d=GD(g);
   const m=ADB.modal(h('div',{class:'col'},h('h3',null,`「${d.name}」を、まだ持っていません`),
-    h('div',{class:'mut'},'このゲームは、ストーリーモードで勝つと解放されます。このまま遊びますか?(遊んで勝つと、あなたも解放されます)'),
+    h('div',{class:'mut'},'このゲームは「'+ADB.meta.lockHint(g)+'」です。このまま遊びますか?(遊んで勝つと、あなたも解放されます)'),
     h('div',{class:'ruleshort'},h('b',null,d.desc),...(d.howto||[]).slice(0,5).map(t=>h('div',null,t))),
     h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{app.guestOK=g;app.asking=null;m.remove();render();}},'OK(遊ぶ)'),
       h('button',{class:'btn',onclick:()=>{app.asking=null;m.remove();if(app.net)app.net.send({t:'decline',g});ADB.toast('辞退しました');}},'No(やめる)'))));}
@@ -367,7 +367,7 @@ function noteEvents(ev){const g=app.room&&app.room.gameId,N=app.match&&app.match
       if(e.e==='drop'){if(e.c===N||e.c===2*N+1)S.play('goal',0,di*.075);else S.play('drop',di,di*.075);di++;}
       else if(e.e==='extra')S.play('extra',0,di*.075+.1);else if(e.e==='capture')S.play('capture',0,di*.075+.1);
       else if(e.e==='heavy')S.play('heavy',0,di*.075+.05);else if(e.e==='bomb')S.play('boom',0,di*.075+.05);else if(e.e==='sion')S.play('swap');
-      else if(e.e==='bonus'){S.play('mana',0,di*.075+.2);ADB.toast(`ミラーボーナス! 上下の穴がそろって +${e.pts}点`);}}
+      else if(e.e==='bonus'){S.play('mana',0,di*.075+.2);ADB.toast(e.kind==='cap'?`捕獲ボーナス! 空の穴に止まって +${e.pts}点(石は残ります)`:`ミラーボーナス! 上下の穴がそろって +${e.pts}点`);}}
     else if(g==='eclipse'){
       if(e.e==='place'){S.play(e.sp?'special':'place',{hi:e.seat===1});(e.flips||[]).slice(0,8).forEach((_,i)=>S.play('flip',i,.12+i*.07));}
       else if(e.e==='boom'){S.play('boom');(e.hit||[]).slice(0,6).forEach((_,i)=>S.play('flip',i,.2+i*.06));}

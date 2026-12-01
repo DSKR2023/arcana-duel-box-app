@@ -2,13 +2,17 @@
 (function(G){
 const ADB=G.ADB; const PTS={w:1,k:2,r:3,u:1};
 const R=ADB.rune={};
-R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true,sweep:true});
+R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true,sweep:true,capkeep:true});
 // "mirror bonus": the last stone stops in one of MY pockets and the pocket facing it (upper/lower) holds the same number of
-// stones (>= BONUS_MIN = 4, and it is not a capture/heavy/bomb move) -> the combined point value of both pockets is added to my score.
+// (the capture above uses the same cap) stones (>= BONUS_MIN = 4, and it is not a capture/heavy/bomb move) -> the combined point value of both pockets is added to my score.
 // The stones stay on the board. Bonus points are NOT stones in the goal: they never give mana, so they can't power a skill.
 const BONUS_MIN=4;   // equal stone counts needed (2 was almost every game; 4 is roughly one game in three or four)
 const BONUS_CAP=6;   // most points one mirror bonus can give. Simulation: without a cap the bonus was 20-35% of all points on big boards / against the AI; with 6 it stays at 8-14%
 R.bonusOn=s=>s.rules.bonus!==false;
+// "capture" (last stone lands in my empty pocket, the facing pocket holds stones): by default the stones now STAY on the board and only points are added
+// (same cap as the mirror bonus, no mana), so one capture can no longer decide the whole game. capkeep=false restores the old rule (stones go to the goal).
+R.capKeep=s=>s.rules.capkeep!==false;
+R.cap={min:3,max:2};   // capture bonus: the facing pocket needs at least `min` stones; at most `max` points per capture (balance: see README)
 // "sweep": when the game ends, the stones still on a side go into that side owner's goal and count as points (standard mancala).
 R.sweepOn=s=>s.rules.sweep!==false;
 const cnt=s=>s.length;
@@ -97,8 +101,15 @@ function core(s0,a,rec){
   else if(ownPocket(s,seat,c)){
     const op=R.opp(s,c);
     if(get(s,c).length===1&&get(s,op).length>0){
-      const all=get(s,c)+get(s,op);set(s,c,'');set(s,op,'');special=true;
-      for(const t of all)enterGoal(s,seat,t);ev.push({e:'capture',c,n:all.length});
+      special=true;
+      if(R.capKeep(s)){
+        const opn=get(s,op).length;
+        if(opn>=R.cap.min){let pts=0;for(const t of get(s,c)+get(s,op))pts+=PTS[t];pts=Math.min(pts,R.cap.max);
+          if(!s.bonus)s.bonus=[0,0];s.bonus[seat]+=pts;ev.push({e:'bonus',kind:'cap',seat,c,n:opn,pts});}
+      }else{
+        const all=get(s,c)+get(s,op);set(s,c,'');set(s,op,'');
+        for(const t of all)enterGoal(s,seat,t);ev.push({e:'capture',c,n:all.length});
+      }
     }else if(lastSt==='k'){
       const pk=get(s,c);const idx=pk.lastIndexOf('k');special=true;
       set(s,c,pk.slice(0,idx)+pk.slice(idx+1));set(s,op,get(s,op)+'k');ev.push({e:'heavy',c,to:op});

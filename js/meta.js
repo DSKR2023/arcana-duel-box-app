@@ -2,6 +2,7 @@
 // Everything is saved on this device (localStorage key adb.meta). app.js reports events (match end, skill use, ...); this file decides what they mean.
 //   unlocks   : the 4 classic games are always open. The other games open (for CPU / local / online) after you WIN them once in the story mode
 //               (or win them as a guest in somebody's online game). ?dev=1 opens everything.
+//   level     : reaching a level also opens games (M.UNLOCK_LV). Level comes from XP of every kind of match (CPU / online / story; local play gives a little).
 //   story     : 4 tiers (イージー Lv3 / ノーマル Lv6 / ハード Lv8 / アルカナ・マイスター Lv10). Each tier clear adds 2 games to the story pool.
 (function(G){
 const ADB=G.ADB,h=ADB.h,store=ADB.store;const M=ADB.meta={};
@@ -14,6 +15,8 @@ M.TIERS=[
   {id:'hard',name:'ハード',lv:8,reward:['slide','gdrop'],blurb:'かなり強い(Lv.8)'},
   {id:'master',name:'アルカナ・マイスター',lv:10,reward:['prism','worm'],blurb:'最上級。箱庭の頂点に挑む(Lv.10)'}];
 const TITLES=[[1,'見習い'],[3,'駒使い'],[6,'盤上の旅人'],[10,'策士'],[15,'魔導の徒'],[20,'工房の客人'],[28,'夜の遊技者'],[36,'時の番人'],[45,'アルカナの使い手'],[60,'アルカナの王']];
+// player level needed to open each non-classic game by levelling (the story / online-win routes still work too)
+M.UNLOCK_LV={pairs:2,janken:3,mines:4,connect:5,bluff:6,checker:7,slide:8,gdrop:9,prism:10,worm:12};
 const GENRE=id=>(ADB.GAMES[id]||{}).genre;
 
 // ---------- data ----------
@@ -29,9 +32,17 @@ M.reset=()=>{D=blank();save();};
 
 // ---------- level ----------
 const need=L=>80+40*L;
+const lvXp=L=>{let s=0;for(let k=1;k<L;k++)s+=need(k);return s;};M.xpFor=lvXp;
 M.level=()=>{let L=1,x=D.xp;while(x>=need(L)&&L<99){x-=need(L);L++;}return{level:L,into:x,need:need(L),xp:D.xp};};
 M.title=L=>{let t=TITLES[0][1];for(const [lv,n] of TITLES)if(L>=lv)t=n;return t;};
-function addXp(n){const before=M.level().level;D.xp+=n;const after=M.level().level;if(after>before){queue(`⭐ レベルアップ! Lv.${after}(${M.title(after)})`);}}
+function addXp(n){const before=M.level().level;D.xp+=n;const after=M.level().level;if(after>before){queue(`⭐ レベルアップ! Lv.${after}(${M.title(after)})`);levelUnlocks(true);}}
+// open every game whose level has been reached (announce=false: silent catch-up for saves made before this rule existed)
+function levelUnlocks(announce){const L=M.level().level;let got=false;
+  for(const g of Object.keys(M.UNLOCK_LV)){if(L>=M.UNLOCK_LV[g]&&M.unlockFree(g)){got=true;if(announce)queue(`🔓 Lv.${M.UNLOCK_LV[g]}到達: 「${(ADB.GAMES[g]||{}).name||g}」が解放されました`);}}
+  if(got)save();return got;}
+M.lockHint=g=>{const n=M.UNLOCK_LV[g];return (n?`Lv.${n} か、`:'')+'ストーリーで勝つと解放';};
+M.lockShort=g=>{const n=M.UNLOCK_LV[g];return n?`🔒 Lv.${n}で解放`:'🔒 未解放';};
+M.nextUnlock=()=>{const L=M.level().level;let best=null;for(const g of Object.keys(M.UNLOCK_LV)){if(D.free.includes(g)||M.UNLOCK_LV[g]<=L)continue;if(!best||M.UNLOCK_LV[g]<M.UNLOCK_LV[best])best=g;}return best;};
 
 // ---------- unlocks ----------
 M.isOpen=g=>CLASSIC.includes(g)||(ADB.devMode&&ADB.devMode())||D.free.includes(g);
@@ -111,6 +122,7 @@ sec('h_masterall','マイスター・オブ・マイスターズ','4キャラ全
 sec('h_special','特別な日','1/1・12/25・12/31のどれかに遊ぶ',()=>!!D.flags.special);
 sec('h_complete','箱庭の完成','ほかの49個の実績をすべて解除する',()=>[...A,...hid].filter(x=>x.id!=='h_complete').every(x=>D.ach[x.id]));
 M.ACH=A.concat(hid);
+levelUnlocks(false);
 M.VISIBLE=A.length;M.HIDDEN=hid.length;
 
 function check(){let got=false,again=true,guard=0;
@@ -176,11 +188,12 @@ M.chip=function(onclick){const L=M.level(),c=M.count();
     h('span',{class:'bar'},h('i',{style:{width:Math.round(L.into/L.need*100)+'%'}})),
     h('span',{class:'ac'},`🏆 ${c.shown}/${M.VISIBLE}`+(c.hidden?` +${c.hidden}`:'')));};
 M.screen=function(o){
-  const L=M.level(),c=M.count();let tab='all';const box=h('div',{class:'col'});
+  levelUnlocks(false);const L=M.level(),c=M.count();let tab='all';const box=h('div',{class:'col'});
   const draw=()=>{box.replaceChildren();
     box.append(h('div',{class:'card col metahead'},h('div',{class:'row'},h('b',{class:'big'},'Lv.'+L.level),h('span',{class:'gold'},M.title(L.level)),h('span',{class:'mut grow',style:{textAlign:'right'}},`XP ${L.into} / ${L.need}(合計 ${L.xp})`)),
       h('div',{class:'metabar'},h('i',{style:{width:Math.round(L.into/L.need*100)+'%'}})),
-      h('div',{class:'mut'},`実績 ${c.shown} / ${M.VISIBLE}  ・  かくし実績 ${c.hidden} / ${M.HIDDEN}  ・  解放済みミニゲーム ${M.openCount()} / ${ADB.GAME_IDS.length}`)));
+      h('div',{class:'mut'},`実績 ${c.shown} / ${M.VISIBLE}  ・  かくし実績 ${c.hidden} / ${M.HIDDEN}  ・  解放済みミニゲーム ${M.openCount()} / ${ADB.GAME_IDS.length}`),
+      (()=>{const g=M.nextUnlock();return g?h('div',{class:'gold'},`次の解放: Lv.${M.UNLOCK_LV[g]} で「${(ADB.GAMES[g]||{}).name||g}」(あと XP ${Math.max(0,lvXp(M.UNLOCK_LV[g])-D.xp)})`):h('div',{class:'mut'},'レベルで解放できるミニゲームは、すべて解放済みです');})()));
     const T=[['all','すべて'],['done','解除済み'],['todo','未解除'],['hidden','かくし']];
     box.append(h('div',{class:'gtabs'},T.map(([k,t])=>h('button',{class:'btn sm'+(tab===k?' on':''),onclick:()=>{tab=k;draw();}},t))));
     const list=M.ACH.filter(a=>tab==='all'||(tab==='done'&&D.ach[a.id])||(tab==='todo'&&!D.ach[a.id])||(tab==='hidden'&&a.hidden));

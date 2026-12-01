@@ -6,13 +6,14 @@
 const ADB=G.ADB;const A=ADB.anim={cur:null};
 const BASE={LEAD:160,FLY:240,STEP:360,POST:420,FXMS:750};   // milliseconds at the normal speed (settings: slow x1.6 / normal x1 / fast x0.6)
 const speed=()=>{const v=+ADB.store.get('animSpeed',1);return v>0?v:1;};
-let flyEl=null;
+const flying=new Set();   // every stone currently in the air (a capture sends several at once: all of them must be removed)
+function wipeFly(){flying.forEach(e=>e.remove());flying.clear();document.querySelectorAll('body > .gem.fly,body > [data-fly]').forEach(e=>e.remove());}
 A.active=()=>!!A.cur;
 A.view=()=>A.cur?A.cur.view:null;     // the board to draw instead of the real one (null = draw the real, final board)
 A.fx=()=>A.cur?A.cur.fx:null;         // highlight / explosion to draw on top
 A.remaining=()=>A.cur?Math.max(0,A.cur.endAt-Date.now()):0;
-function clear(){const c=A.cur;if(!c)return;c.timers.forEach(clearTimeout);if(flyEl){flyEl.remove();flyEl=null;}}
-A.stop=function(){clear();A.cur=null;};                       // leave quietly (screen closed)
+function clear(){const c=A.cur;if(c)c.timers.forEach(clearTimeout);wipeFly();}
+A.stop=function(){clear();A.cur=null;wipeFly();};                       // leave quietly (screen closed)
 A.skip=function(){const c=A.cur;if(!c)return;clear();A.cur=null;c.o.render();if(c.o.done)c.o.done();};   // jump to the end
 function cellEl(cell){return document.querySelector(`.rune [data-c="${cell}"]`);}
 function fly(st,from,to,FLY){
@@ -20,10 +21,10 @@ function fly(st,from,to,FLY){
   const ax=a.left+a.width/2,ay=a.top+a.height/2,bx=b.left+b.width/2,by=b.top+b.height/2;
   const W=Math.max(24,Math.min(46,a.width*0.38));
   const g=ADB.gem(st,'fly');g.style.cssText=`position:fixed;left:${ax}px;top:${ay}px;width:${W}px;margin:${-W/2}px 0 0 ${-W/2}px;z-index:70;pointer-events:none`;
-  document.body.append(g);flyEl=g;const dx=bx-ax,dy=by-ay;
+  g.setAttribute('data-fly','1');document.body.append(g);flying.add(g);const dx=bx-ax,dy=by-ay;
   try{g.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx/2}px,${dy/2-34}px) scale(1.45)`,offset:.5},{transform:`translate(${dx}px,${dy}px) scale(1)`}],{duration:FLY,easing:'ease-in-out',fill:'forwards'});}
   catch(e){g.style.left=bx+'px';g.style.top=by+'px';}
-  setTimeout(()=>{if(flyEl===g){g.remove();flyEl=null;}},FLY+30);
+  setTimeout(()=>{g.remove();flying.delete(g);},FLY+30);
 }
 // o: {ev, final, N, render(), done()}  -> true when an animation started (false: nothing to animate, draw normally)
 A.play=function(o){
@@ -69,7 +70,7 @@ A.play=function(o){
   if(swp){at(T+120,()=>{c.fx={pulse:[N,2*N+1]};S.play('goal');ADB.toast(`残りの石を、持ち主のゴールへ回収:${who(0)} +${swp.pts[0]}点 / ${who(1)} +${swp.pts[1]}点`);o.render();});T+=700;}
   const sion=ev.find(e=>e.e==='sion');if(sion){at(T+40,()=>S.play('swap'));T+=200;}
   const bon=ev.find(e=>e.e==='bonus');
-  if(bon){at(T+120,()=>{c.fx={flash:[bon.c,opp(bon.c)],kind:'bonus'};S.play('mana',0,0);ADB.toast(`${who(bon.seat)}にミラーボーナス! 上下の穴がそろって +${bon.pts}点(石はそのまま残ります)`);o.render();});T+=FXMS;}
+  if(bon){at(T+120,()=>{c.fx={flash:[bon.c,opp(bon.c)],kind:'bonus'};S.play('mana',0,0);ADB.toast(bon.kind==='cap'?`${who(bon.seat)}の捕獲ボーナス! 空の穴に止まって +${bon.pts}点(石はそのまま残ります)`:`${who(bon.seat)}にミラーボーナス! 上下の穴がそろって +${bon.pts}点(石はそのまま残ります)`);o.render();});T+=FXMS;}
   if(ev.find(e=>e.e==='extra')&&!ev.find(e=>e.e==='end')){at(T+60,()=>{S.play('extra');ADB.toast(`${who(so.seat)}はゴールに入ったので、もう一度!`);});T+=250;}
   T+=120;c.endAt=Date.now()+T;
   at(T,()=>{A.cur=null;o.render();if(o.done)o.done();});
