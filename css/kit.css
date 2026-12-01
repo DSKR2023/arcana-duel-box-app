@@ -105,3 +105,13 @@
 /* skill buttons: a colour of their own (violet) so they do not compete with the gold "decide" buttons */
 .kit-skill{border-color:#b77bff;background:linear-gradient(#7b4fd0,#55328f);box-shadow:0 0 12px #8a5cf066}
 .kit-dock[data-state=cooling] .kit-skill{background:linear-gradient(90deg,#2a3858 calc(var(--cd)*100%),#55328f 0)}
+
+/* Muse review: even cards (name row / description / buttons keep the same height whatever the text length) */
+.glist{align-items:stretch}
+.glist .gamecard{height:100%}
+.glist .gamecard .gdesc{min-height:3.9em;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.glist .gamecard .gmeta{min-height:24px}
+.glist .gamecard .gbtns{margin-top:auto}
+.glist .gamecard .badge.gen{background:color-mix(in srgb,var(--gc,#3b4d78) 30%,#0b1220);border:1px solid var(--gc,#3b4d78)}
+@media(max-width:480px){.glist .gamecard .gdesc{min-height:0;-webkit-line-clamp:4}}
+.glist::after{content:"";grid-column:1/-1;height:0}

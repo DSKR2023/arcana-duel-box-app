@@ -35,9 +35,9 @@
 .g-connect .gc-stone{position:absolute;inset:6%;border-radius:50%;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:1;box-shadow:inset 0 -4px 6px #0005,inset 0 3px 5px #fff6,0 2px 4px #0008}
 .g-connect .gc-stone.o0{background:radial-gradient(circle at 35% 30%,var(--c0b),var(--c0) 55%,#c4621f)}
 .g-connect .gc-stone.o1{background:radial-gradient(circle at 35% 30%,var(--c1b),var(--c1) 55%,#5a3fc4)}
-.g-connect .gc-mk{display:block;width:34%;height:34%;background:#fff;opacity:.92;box-shadow:0 0 0 2px #0003}
+.g-connect .gc-mk{display:block;width:44%;height:44%;background:#fff;opacity:.92;box-shadow:0 0 0 2px #0003}
 .g-connect .gc-stone.o0 .gc-mk{border-radius:50%;background:#7a3200;opacity:.75;box-shadow:inset 0 0 0 2px #ffe3c4}
-.g-connect .gc-stone.o1 .gc-mk{transform:rotate(45deg);width:30%;height:30%;background:#2b1a78;opacity:.8;box-shadow:inset 0 0 0 2px #e3dcff}
+.g-connect .gc-stone.o1 .gc-mk{transform:rotate(45deg);width:38%;height:38%;background:#2b1a78;opacity:.8;box-shadow:inset 0 0 0 2px #e3dcff}
 .g-connect .gc-stone.k1,.g-connect .gc-stone.k2,.g-connect .gc-stone.k3{box-shadow:inset 0 -4px 6px #0005,inset 0 3px 5px #fff6,0 0 0 3px var(--ring),0 0 10px var(--ring)}
 .g-connect .gc-stone.k1{--ring:var(--shock)}.g-connect .gc-stone.k2{--ring:var(--frz)}.g-connect .gc-stone.k3{--ring:var(--prc)}
 .g-connect .gc-ic{display:flex;width:62%;height:62%;background:#0b1424;border-radius:50%;align-items:center;justify-content:center;border:2px solid var(--ring)}
@@ -71,3 +71,7 @@
 .g-connect .gc-hint{font-size:12px;color:var(--gold2);text-align:center;max-width:460px}
 .g-connect .kit-skill.armed{box-shadow:0 0 0 3px #fff6,0 0 16px #e8c978}
 @media(max-width:420px){.g-connect .gc-board{padding:5px;gap:2px;border-radius:10px}.g-connect .gc-sbtn span:not(.gc-sic){font-size:12px}}
+
+/* Muse review: ownership must not rely on colour alone: orange = solid rim + dot, violet = dashed rim + diamond */
+.g-connect .gc-stone.o0{border:2px solid #fff3}
+.g-connect .gc-stone.o1{border:2px dashed #fff9}

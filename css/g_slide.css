@@ -2,10 +2,10 @@
 .g-slide{--gc:#5fc8ff;--g:3px;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
 .g-slide .sgoal{display:flex;align-items:center;gap:12px;padding:6px 12px;border:1px solid var(--gold);border-radius:12px;background:linear-gradient(#17233e,#101a2e);box-shadow:0 0 14px #c9a24a33}
 .g-slide .sglab{display:flex;flex-direction:column;gap:1px;font-size:12px}.g-slide .sglab b{color:var(--gold2);font-size:13px;letter-spacing:.08em}
-.g-slide .sgm{display:grid;grid-template-columns:repeat(3,22px);gap:2px;padding:3px;border:1px dashed var(--gold2);border-radius:6px;background:#0a1224}
-.g-slide .sgm.all{grid-template-columns:repeat(4,16px)}
-.g-slide .gt{display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;border-radius:3px;height:22px;background:linear-gradient(145deg,hsl(var(--hue) 65% 52%),hsl(var(--hue) 65% 36%))}
-.g-slide .sgm.all .gt{height:16px;font-size:9px}.g-slide .gt.gb{background:#0e1830;border:1px solid #2a3d66}
+.g-slide .sgm{display:grid;grid-template-columns:repeat(3,30px);gap:2px;padding:3px;border:1px dashed var(--gold2);border-radius:6px;background:#0a1224}
+.g-slide .sgm.all{grid-template-columns:repeat(4,24px)}
+.g-slide .gt{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;border-radius:3px;height:30px;background:linear-gradient(145deg,hsl(var(--hue) 65% 52%),hsl(var(--hue) 65% 36%))}
+.g-slide .sgm.all .gt{height:24px;font-size:12px}.g-slide .gt.gb{background:#0e1830;border:1px solid #2a3d66}
 .g-slide .sboards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:880px}
 .g-slide .scol{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
 .g-slide .scol.theirs .sboard{opacity:.96}
@@ -74,8 +74,20 @@
   /* keep board + skill button on one screen */
   .g-slide .sboards:not(.loc) .scol.mine .sboard{max-width:clamp(264px,calc(100vh - 460px),420px)}
   .g-slide .sgoal{padding:3px 8px;gap:10px}.g-slide .sglab{font-size:11px}.g-slide .sglab b{font-size:11px}
-  .g-slide .sgm{grid-template-columns:repeat(3,16px);gap:1px;padding:2px}.g-slide .sgm .gt{height:16px;font-size:9px}
-  .g-slide .sgm.all{grid-template-columns:repeat(4,13px)}.g-slide .sgm.all .gt{height:13px;font-size:8px}
+  .g-slide .sgm{grid-template-columns:repeat(3,22px);gap:1px;padding:2px}.g-slide .sgm .gt{height:22px;font-size:11px}
+  .g-slide .sgm.all{grid-template-columns:repeat(4,18px)}.g-slide .sgm.all .gt{height:18px;font-size:9px}
   .g-slide .kit-dock{margin-top:0}.g-slide .kit-skill-desc{font-size:11px;line-height:1.3}
 }
 @media(max-width:430px){.g-slide{--g:2px}.g-slide .sgrid{padding:4px}}
+
+/* Muse review: the goal is readable, can be enlarged, the exception rule is not buried, and "my board" is obvious */
+.g-slide .sgoal{cursor:zoom-in}
+.g-slide .sg-exc{font-size:13px;color:var(--gold2);font-weight:700}
+.g-slide .sg-zoom{font-size:11px;color:var(--tx2)}
+.g-slide .sgbig .sgm{grid-template-columns:repeat(3,64px);gap:4px;padding:8px}.g-slide .sgbig .sgm .gt{height:64px;font-size:26px;border-radius:6px}
+.g-slide .sgbig .sgm.all{grid-template-columns:repeat(4,56px)}.g-slide .sgbig .sgm.all .gt{height:56px;font-size:22px}
+.g-slide .sbadge{font-size:12px;padding:1px 9px}
+.g-slide .sboard.me .sgrid{border-color:#6cc4ff;box-shadow:0 0 0 2px #6cc4ff66,0 8px 24px #0008,inset 0 0 30px #0006}
+.g-slide .sboard.me .shead{background:#6cc4ff22;border-radius:8px;padding:2px 6px}
+
+@media(max-width:480px){.g-slide .sgbig .sgm{grid-template-columns:repeat(3,56px)}.g-slide .sgbig .sgm .gt{height:56px}.g-slide .sgbig .sgm.all{grid-template-columns:repeat(4,48px)}.g-slide .sgbig .sgm.all .gt{height:48px}}

@@ -69,3 +69,11 @@ body:has(> .cover) .g-bluff .bf-mine .bf-face,body:has(> .cover) .g-bluff .bf-of
   .g-bluff .bf-res{font-size:12px;padding:2px 6px}
   .g-bluff-ctl.col{gap:4px}
   .g-bluff-ctl .kit-skill-desc{display:none}}
+
+/* Muse review: the instruction sits in the middle of the table, big; both lives are always shown at the top of the table */
+.g-bluff .bf-res{font-size:15px}.g-bluff .bf-res b{font-size:16px}
+.g-bluff .bf-res.idle{font-size:17px;font-weight:800;color:var(--tx);padding:8px 10px}
+.g-bluff .bf-lifebar{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;font-weight:700}
+.g-bluff .bf-lifebar .lf{display:inline-flex;gap:6px;align-items:center}.g-bluff .bf-lifebar .bf-hearts{font-size:20px}
+.g-bluff .bf-lifebar small{font-size:11px;color:var(--tx2);font-weight:400}
+@media(max-width:520px) and (max-height:720px){.g-bluff .bf-res.idle{font-size:15px;padding:3px 6px}.g-bluff .bf-lifebar{font-size:12px;gap:8px}}

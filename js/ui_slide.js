@@ -61,12 +61,16 @@ function makeBoard(s,seat,o){
 }
 
 function goalView(s){
-  const R=s.rules,all=R.goal==='all';const g=h('div',{class:'sgoal'});
-  const mini=h('div',{class:'sgm'+(all?' all':'')});
-  const cells=all?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]:[0,1,2,4,5,6,8,9,10];
-  for(const c of cells){const id=c+1;mini.append(h('div',{class:'gt'+(id>15?' gb':''),style:{'--hue':String((id*47)%360)}},id<=15?String(id):''));}
+  const R=s.rules,all=R.goal==='all';const g=h('div',{class:'sgoal',role:'button',tabindex:'0','aria-label':'目標パターンを拡大',title:'タップで拡大'});
+  const miniOf=()=>{const mini=h('div',{class:'sgm'+(all?' all':'')});
+    const cells=all?[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]:[0,1,2,4,5,6,8,9,10];
+    for(const c of cells){const id=c+1;mini.append(h('div',{class:'gt'+(id>15?' gb':''),style:{'--hue':String((id*47)%360)}},id<=15?String(id):''));}
+    return mini;};
+  const note=R.goal==='all'?'(14と15は左右が逆でも完成)':'(他の6枚は自由に動かせます)';
+  const big=()=>{let m;const box=h('div',{class:'col sg-bigbox g-slide',style:{alignItems:'center'}},h('h3',null,'目標パターン'),h('div',null,goalLabel(R)),h('div',{class:'sgbig'},miniOf()),h('div',{class:'sg-exc'},note),h('button',{class:'btn pri',onclick:()=>m.remove()},'閉じる'));m=ADB.modal(box);};
+  g.addEventListener('click',big);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();big();}});
   g.append(h('div',{class:'sglab'},h('b',null,'目標パターン'),h('span',null,goalLabel(R)),
-    h('span',{class:'mut'},R.goal==='all'?'(14と15は左右が逆でも完成)':'(他の6枚は自由に動かせます)')),mini);
+    h('span',{class:'sg-exc'},note),h('span',{class:'sg-zoom'},'🔍 タップで拡大')),miniOf());
   return g;
 }
 

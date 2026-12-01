@@ -72,6 +72,7 @@ U.render=function(ctx){
   // ----- table -----
   const tbl=h('div',{class:'bf-table'});
   tbl.append(h('div',{class:'bf-round'},`ラウンド ${s.round}`+(s.seal?'  🔒ダウト封印中':'')));
+  tbl.append(h('div',{class:'bf-lifebar'},[[me,'あなた'],[op,'相手']].map(([sd,lb])=>h('span',{class:'lf'},lb,h('span',{class:'bf-hearts'},hearts(2-s.loss[sd])),h('small',null,`受取${s.taken[sd]}`)))));
   const slot=h('div',{class:'bf-slot'});
   const res=resultText(s,ctx);   // stays on screen until the next action (it must survive the hot-seat cover)
   if(s.off){

@@ -69,3 +69,12 @@
 .g-checker .kit-skill.armed{box-shadow:0 0 0 3px #fff6,0 0 16px #e8c978}
 @media(max-width:420px){.g-checker .gk-wrap{--pad:4px}.g-checker .gk-rb small{font-size:9px}}
 .g-checker .gk-rb.dim{opacity:.5}
+
+/* Muse review: two skill systems must be told apart at a glance */
+.g-checker .gk-rb small{font-size:11px}
+.g-checker .gk-rb::before{box-shadow:0 0 0 2px #fff9,0 0 12px #c9a24acc}
+.g-checker .gk-lgh{color:var(--gold2);font-size:12px}
+.g-checker .gk-dkh{font-size:12px;font-weight:700;color:#d2b8ff;letter-spacing:.06em;text-align:center}
+.g-checker .gk-sk.used{opacity:.4}
+.g-checker .gk-sk.used::after{height:4px;background:#ff4d4d;left:12%;right:12%}
+@media(max-width:420px){.g-checker .gk-rb small{font-size:10px}}

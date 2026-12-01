@@ -202,10 +202,10 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
     return h('div',{class:'card gamecard'+(g===sel?' sel':'')+(lock?' locked':''),'data-g':g,style:{'--gc':d.color||'var(--line)'},onclick:e=>{if(e.target.closest('button'))return;pickSlides();}},
       h('div',{class:'corner'},d.isNew?h('span',{class:'badge new'},'NEW'):null,d.enabled===false?h('span',{class:'badge dev'},'DEV'):null),
       h('h3',null,d.name),h('div',{class:'en'},d.en),h('div',{class:'gdesc'},d.desc),h('div',{class:'pv'},gamePreview(g)),
-      h('div',{class:'gmeta'},h('span',{class:'badge ctl',title:d.control==='keyboard'?'キーボードだけで遊びます':'マウス/タップだけで遊びます'},d.control==='keyboard'?'⌨ キーボード':'🖱 マウス/タップ'),GENRE_NAME[d.genre]?h('span',{class:'badge gen'},GENRE_NAME[d.genre]):null),
+      h('div',{class:'gmeta'},h('span',{class:'badge ctl',title:d.control==='keyboard'?'キーボードだけで遊びます':'マウス/タップだけで遊びます'},d.control==='keyboard'?'⌨ キーボード':'🖱 マウス/タップ'),GENRE_NAME[d.genre]?h('span',{class:'badge gen'},({puzzle:'🧩 ',action:'⚡ ',board:'♟ '}[d.genre]||'')+GENRE_NAME[d.genre]):null),
       h('div',{class:'mut'},lock?'ストーリーモードで、このゲームに勝つと解放されます':'戦績:'+statLine(g)),
       h('div',{class:'gbtns'},h('button',{type:'button',class:'btn sm gbtn-how',onclick:pickSlides},'📖 遊び方を見る'),
-        h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?'🔒 未解放':'▶ このゲームで遊ぶ')));}));
+        h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?'🔒 未解放':'▶ 遊ぶ')));}));
   slideHolder.append(slideBox(sel));
   const tabsEl=tabsOn?h('div',{class:'gtabs',role:'tablist','aria-label':'ジャンル'},ADB.GENRES.filter(t=>tabOf(t.id).length).map(t=>h('button',{class:'btn sm'+(tab===t.id?' on':''),role:'tab','aria-selected':tab===t.id,onclick:()=>{ADB.snd.play('click');app.lobbyTab=t.id;render();}},t.name,h('span',{class:'gcount'},String(tabOf(t.id).length))))):null;
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>{closeNet();go('mode');}),h('h2',null,'ミニゲームを選択'),h('span',{class:'mut'},{npc:'CPUとの勝負',online:'ほかのプレイヤーと勝負',local:'ローカル'}[app.mode])),

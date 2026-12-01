@@ -18,7 +18,11 @@ function drawBlock(g,v,x,y){
   if(v>=8){g.fillStyle='#3b4254';rr(g,x+1,y+1,C.CW-2,C.CH-2,3);g.fill();g.strokeStyle='#8b93a6';g.lineWidth=1.2;g.stroke();g.beginPath();g.moveTo(x+6,y+4);g.lineTo(x+C.CW-6,y+C.CH-4);g.moveTo(x+C.CW-6,y+4);g.lineTo(x+6,y+C.CH-4);g.stroke();if(v===9){g.strokeStyle='#e8edf7';g.beginPath();g.moveTo(x+C.CW/2,y+2);g.lineTo(x+C.CW/2-3,y+C.CH/2);g.lineTo(x+C.CW/2+2,y+C.CH-2);g.stroke();}return;}
   if(v>=6){g.fillStyle='#8f7bd8';rr(g,x+1,y+1,C.CW-2,C.CH-2,3);g.fill();g.fillStyle='#e4d9ff';g.beginPath();g.moveTo(x+4,y+C.CH/2);g.lineTo(x+C.CW/2,y+3);g.lineTo(x+C.CW-4,y+C.CH/2);g.lineTo(x+C.CW/2,y+C.CH-3);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=1;g.stroke();
     if(v===7){g.strokeStyle='#2a1f5a';g.beginPath();g.moveTo(x+C.CW/2-4,y+3);g.lineTo(x+C.CW/2+1,y+C.CH/2);g.lineTo(x+C.CW/2-2,y+C.CH-3);g.stroke();}return;}
-  const c=BLK[(v-1)%5];g.fillStyle=c;rr(g,x+1,y+1,C.CW-2,C.CH-2,3);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+3,y+2,C.CW-6,3);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x+2,y+C.CH-5,C.CW-4,3);}
+  const c=BLK[(v-1)%5];g.fillStyle=c;rr(g,x+1,y+1,C.CW-2,C.CH-2,3);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+3,y+2,C.CW-6,3);g.fillStyle='rgba(0,0,0,.22)';g.fillRect(x+2,y+C.CH-5,C.CW-4,3);
+  // a small mark per colour (colour-blind friendly): dot / triangle / square / diamond / bar
+  const mx=x+C.CW/2,my=y+C.CH/2+0.5,k=(v-1)%5;g.fillStyle='rgba(20,10,30,.5)';g.beginPath();
+  if(k===0)g.arc(mx,my,2.6,0,6.3);else if(k===1){g.moveTo(mx,my-3);g.lineTo(mx+3.2,my+2.6);g.lineTo(mx-3.2,my+2.6);}else if(k===2)g.rect(mx-2.5,my-2.5,5,5);else if(k===3){g.moveTo(mx,my-3.2);g.lineTo(mx+3.2,my);g.lineTo(mx,my+3.2);g.lineTo(mx-3.2,my);}else g.rect(mx-4,my-1,8,2);
+  g.closePath();g.fill();}
 // static picture of both fields (replay list on the result screen)
 function replayStage(st){
   return h('div',{class:'g-prism'},h('div',{class:'pr-boards'},[0,1].map(i=>{const f=st.f[i],cv=h('canvas',{class:'pr-cv pr-static',width:C.W,height:C.H}),g=cv.getContext('2d');

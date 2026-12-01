@@ -114,7 +114,7 @@ function render(ctx){
   const ctl=h('div',{class:'g-checker gk-ctl'});
   if(!rp){
     if(s.rules.skills){const seat=me;const st=!s.csk[seat]?'used':(live&&act===seat&&!draft&&s.chain<0)?'ready':'disabled';
-      const dock=K.skillDock({char:s.chars[seat],game:'checker',state:st,onClick:()=>onDock(seat)});K.targetMark(dock.btn);if(S.mode==='cs'&&st==='ready')dock.btn.classList.add('armed');ctl.append(dock.el);}
+      const dock=K.skillDock({char:s.chars[seat],game:'checker',state:st,onClick:()=>onDock(seat)});K.targetMark(dock.btn);if(S.mode==='cs'&&st==='ready')dock.btn.classList.add('armed');ctl.append(h('div',{class:'gk-dkh'},'固有スキル(キャラのスキル・1試合1回)'),dock.el);}
     if(live&&(S.sel!=null&&s.chain<0||S.mode||ts.current!=null||S.picks.length))ctl.append(h('button',{type:'button',class:'btn sm kit-keep',onclick:()=>{S.sel=null;S.mode=null;S.picks=[];ts.reset();ctxRef.refresh();}},'選択をやめる'));}
   return{el,ctl};
 
@@ -161,7 +161,7 @@ function pieceEl(s,i,o){
   return el;}
 function legendEl(s){
   if(!s.rules.pskills)return h('div',{class:'gk-legend'});
-  return h('div',{class:'gk-legend'},['boost','shield','push'].map(k=>h('span',{class:'gk-lg'},h('i',{class:'gk-lgic sk'+(SKN.indexOf(k)),html:ICON[k]}),`${SKJ[k]}`)),h('span',{class:'gk-lg mut'},'薄い=使用済み'));}
+  return h('div',{class:'gk-legend'},h('b',{class:'gk-lgh'},'駒スキル(駒の隣のボタン):'),['boost','shield','push'].map(k=>h('span',{class:'gk-lg'},h('i',{class:'gk-lgic sk'+(SKN.indexOf(k)),html:ICON[k]}),`${SKJ[k]}`)),h('span',{class:'gk-lg mut'},'赤い斜線=使用済み'));}
 function summary(r){r=ADB.mods.checker.norm(r);return`${r.assign==='draft'?'ドラフト':'ランダム配分'} / 捕獲${r.must?'強制':'任意'} / 駒スキル${r.pskills?'ON':'OFF'} / キャラスキル${r.skills?'ON':'OFF'}`;}
 function hud(s,seat){
   let al=0,rdy=0;for(let k=0;k<6;k++){const i=seat*6+k;if(s.al[i]){al++;if(s.sk[i]&&!s.us[i])rdy++;}}
