@@ -284,3 +284,11 @@ button,.btn,[role=button]{touch-action:manipulation}
 .fc-lp .fcskill .sksub{display:none}.fc-lp .fcskill .skn{font-size:13px}.fc-lp .fcskill .skmw{align-items:flex-start}.fc-lp .fcskill .skh{flex-wrap:wrap;gap:6px}
 @media (pointer:coarse){.pad{gap:6px}.pad .btn{min-height:48px;font-size:18px}.pad .pri2,.pad .pri{font-size:16px}}
 .fc-lp .pad .btn{min-height:46px}
+
+/* Muse review: on phones the turn / clocks must stay on screen (the plates sit below the board) */
+.mclk{display:none}
+@media(max-width:760px){
+  .play .center-col>.row:first-child{position:sticky;top:0;z-index:25;background:#0b1220f2;padding-top:4px;padding-bottom:4px;border-bottom:1px solid var(--line);width:100%}
+  .mclk{display:inline-flex;gap:10px;font-size:13px}.mclk .clock{font-size:16px}.mclk .mc0{color:var(--p0)}.mclk .mc1{color:var(--p1)}
+  .mclk .clock.low{color:var(--bad)}
+}

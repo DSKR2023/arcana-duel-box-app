@@ -63,3 +63,12 @@
 @media(max-width:430px){.g-mines .mgrid{padding:2px;gap:1px;grid-template-columns:12px repeat(8,minmax(0,1fr))}.g-mines .chip{font-size:11px;padding:2px 7px}}
 /* line scan: the row / column headers become real touch targets */
 .g-mines .mgrid.gearing{grid-template-columns:36px repeat(8,minmax(0,1fr));grid-template-rows:36px repeat(8,auto)}
+
+/* Muse review: the current mode must be obvious (frame colour + banner + cursor) and "shift in N turns" must be big */
+.g-mines .shiftchip{font-size:14px;font-weight:800;padding:3px 12px}
+.g-mines .mbanner{text-align:center;font-weight:800;font-size:14px;padding:5px 10px;border-radius:8px;margin-bottom:6px}
+.g-mines .mbanner.sensor{background:#12384a;color:#8fe3ff;border:1px solid #4fb3ff}
+.g-mines .mbanner.skill{background:#3a2c0f;color:var(--gold2);border:1px solid var(--gold2)}
+.g-mines.msensor .mgrid{border-color:#4fb3ff;box-shadow:0 0 0 2px #4fb3ff66,0 8px 24px #0008,inset 0 0 30px #0006}
+.g-mines.msensor .cell.ok{cursor:crosshair}
+.g-mines.mskill .mgrid{border-color:var(--gold2);box-shadow:0 0 0 2px #e8c97866,0 8px 24px #0008,inset 0 0 30px #0006}

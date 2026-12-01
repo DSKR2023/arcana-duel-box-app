@@ -48,17 +48,31 @@ K.twoStep=function(o){
     get current(){return cur;},
     isPreview(t){return cur!=null&&same(cur,t);},
     click(t){
-      if(!K.twoStepOn()){cur=null;o.onConfirm&&o.onConfirm(t);return'confirm';}
-      if(cur!=null&&same(cur,t)){const c=cur;cur=null;o.onConfirm&&o.onConfirm(c);return'confirm';}
-      cur=t;o.onPreview&&o.onPreview(t);return'preview';},
-    cancel(){if(cur==null)return false;cur=null;o.onCancel&&o.onCancel();return true;},
-    reset(){cur=null;},
+      if(!K.twoStepOn()){cur=null;bar(false);o.onConfirm&&o.onConfirm(t);return'confirm';}
+      if(cur!=null&&same(cur,t)){const c=cur;cur=null;bar(false);o.onConfirm&&o.onConfirm(c);return'confirm';}
+      cur=t;bar(true);o.onPreview&&o.onPreview(t);return'preview';},
+    cancel(){if(cur==null)return false;cur=null;bar(false);o.onCancel&&o.onCancel();return true;},
+    reset(){cur=null;bar(false);},
     attach(){if(att)return;att=true;
       document.addEventListener('contextmenu',onCtx,true);document.addEventListener('click',onClick,true);
       document.addEventListener('pointerdown',onDown,true);document.addEventListener('pointerup',onUp,true);document.addEventListener('pointercancel',onUp,true);},
-    detach(){if(!att)return;att=false;clearTimeout(lp);
+    detach(){bar(false);if(!att)return;att=false;clearTimeout(lp);
       document.removeEventListener('contextmenu',onCtx,true);document.removeEventListener('click',onClick,true);
       document.removeEventListener('pointerdown',onDown,true);document.removeEventListener('pointerup',onUp,true);document.removeEventListener('pointercancel',onUp,true);}};
+  // Muse review: a big "確定 / やめる" bar while a preview is pending (the small "もう一度で確定" caption alone looked like lag)
+  let barEl=null,barTimer=0;
+  function bar(on){
+    if(!on){if(barEl){barEl.remove();barEl=null;}clearInterval(barTimer);barTimer=0;return;}
+    if(barEl)return;
+    barEl=h('div',{class:'kit-confirmbar kit-keep',role:'group','aria-label':'確定の確認'},
+      h('span',{class:'kcb-msg'},'この場所でよいですか?'),
+      h('button',{type:'button',class:'btn pri kcb-ok kit-keep',onclick:e=>{e.stopPropagation();if(cur!=null)T.click(cur);}},'✔ 確定'),
+      h('button',{type:'button',class:'btn kcb-no kit-keep',onclick:e=>{e.stopPropagation();T.cancel();}},'✖ やめる'));
+    document.body.append(barEl);
+    // first time only: a one-line how-to
+    try{if(!store.get('twoStepHint',false)){store.set('twoStepHint',true);ADB.toast('もう一度タップ、または下の「確定」ボタンで決定');}}catch(e){}
+    // the game may be left without anyone calling reset(): drop the bar when the board is gone or a modal / another screen is up
+    barTimer=setInterval(()=>{if(!barEl)return;if(cur==null||!document.querySelector('[data-kit-target],.kit-preview')){bar(false);}},600);}
   function onCtx(e){if(cur==null)return;if(e.target.closest&&e.target.closest('[data-kit-target],.kit-keep')){e.preventDefault();T.cancel();}else{T.cancel();}}
   function onClick(e){if(skipClick){skipClick=false;e.stopPropagation();e.preventDefault();return;}
     if(cur==null)return;const t=e.target;if(t.closest&&t.closest('[data-kit-target],.kit-keep,.modal'))return;T.cancel();}

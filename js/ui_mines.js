@@ -99,9 +99,10 @@ function render(ctx){
   const head=h('div',{class:'mhead'},
     h('span',{class:'chip sc0'},`${ctx.players?ctx.players[0].name:'P1'} ${s.sc[0]}`),
     h('span',{class:'chip'},`💣 残り${s.left}`),
-    h('span',{class:'chip'+(sh===1?' soon':'')},R.shift>0?(s.skip?'🔀 次のシフトはスキップ':`🔀 シフトまで ${sh}ターン`):'🔀 シフトなし'),
+    h('span',{class:'chip shiftchip'+(sh===1?' soon':'')},R.shift>0?(s.skip?'🔀 次のシフトはスキップ':`🔀 シフトまで ${sh}ターン`):'🔀 シフトなし'),
     h('span',{class:'chip sc1'},`${s.sc[1]} ${ctx.players?ctx.players[1].name:'P2'}`));
-  const board=h('div',{class:'g-mines'+(fx&&s.last&&s.last.t==='boom'?' shake':'')},head,grid);
+  const modeBanner=!can?null:U.sk==='nox'?['skill','🌀 スキル発動中:'+(U.from==null?'奪うセンサーを選ぶ':'置き直す場所を選ぶ')]:U.sk==='gear'?['skill','🔧 スキル発動中:スキャンする行・列の見出しを選ぶ']:U.mode==='sensor'?['sensor','📡 センサー設置モード(手番は消費しません)']:null;
+  const board=h('div',{class:'g-mines'+(fx&&s.last&&s.last.t==='boom'?' shake':'')+(can&&U.mode==='sensor'&&!U.sk?' msensor':'')+(can&&U.sk?' mskill':'')},head,modeBanner?h('div',{class:'mbanner '+modeBanner[0],role:'status'},modeBanner[1]):null,grid);
   // ----- controls -----
   const ctl=h('div',{class:'g-mines mctl'});
   if(replay)return{el:board,ctl:h('div')};

@@ -32,7 +32,7 @@ function effects(s,seat){const f=s.field[seat];const out=[];
   if(p)out.push(s.rules.barrier==='keep'?'被ダメ-'+p:'盾あと'+p+'回(-1)');
   return out;}
 function hpBar(s,seat,mine){const v=s.hp[seat];
-  return h('div',{class:'jk-hp'+(v<=4?' low':'')+(mine?' mine':'')},h('div',{class:'jk-hpbar'},h('i',{style:{width:Math.max(0,v)*10+'%'}})),h('b',null,'HP '+v+' / 10'));}
+  return h('div',{class:'jk-hp'+(v<=4?' low':'')+(mine?' mine':'')},h('div',{class:'jk-hpbar'},h('i',{style:{width:Math.max(0,v)*10+'%'}}),h('b',{class:'jk-hpn'},'HP '+v+' / 10')));}
 function fieldRow(s,seat,cls){
   const f=s.field[seat];const row=h('div',{class:'jk-field '+(cls||'')});
   for(let i=0;i<3;i++){const c=f[i];
@@ -56,10 +56,11 @@ function arena(ctx,s,me,opp,decide){
     L.append(card(co,'md',(first?'flip ':'')+(win==='lose'?'won':win==='win'?'lost':'')));R.append(card(cm,'md',(first?'flip ':'')+(win==='win'?'won':win==='lose'?'lost':'')));
     if(first){el.style.setProperty('--t0',`-${since}ms`);for(const side of[L,R])side.append(h('div',{class:'jk-card back md jk-hide','aria-hidden':'true'},h('span',{class:'jk-bk'})));
       el.append(h('div',{class:'jk-chant','aria-hidden':'true'},h('span',{class:'c1'},'じゃん…'),h('span',{class:'c2'},'けん…'),h('span',{class:'c3'},'ぽいっ！')));}
+    const bdTxt=l.bd&&l.dmg>0?`(内訳: 基本${l.bd[0]}${l.bd[1]?` +グー${l.bd[1]}枚`:''}${l.bd[2]?` -盾${l.bd[2]}`:''}${l.sion?' / あいこ勝ち':''})`:'';
     const txt=l.w<0?'あいこ':(l.w===me?`勝ち! 相手に ${l.dmg} ダメージ`:`負け… ${l.dmg} ダメージ`)+(l.sion?'(あいこ勝ち)':'')+(l.guard?'(看破でガード)':'');
     const stay=[l.w>=0&&l.stay==='kept'?`${NM[l.p[l.w]]}が${l.w===me?'自分':'相手'}の場に残った`:l.stay==='full'?'場がいっぱい…':'',l.broke!=null?`${l.broke===me?'自分':'相手'}の盾が壊れた`:''].filter(Boolean).join(' / ');
     el.classList.add('revealed',win);if(first)el.classList.add('anim');
-    el.append(h('div',{class:'jk-rround'},`第${l.r>ROUNDS?'S':l.r}回戦 の結果`),L,vs,R,h('div',{class:'jk-res '+win},txt),stay?h('div',{class:'jk-stay'},stay):null);
+    el.append(h('div',{class:'jk-rround'},`第${l.r>ROUNDS?'S':l.r}回戦 の結果`),L,vs,R,h('div',{class:'jk-res '+win},txt),bdTxt?h('div',{class:'jk-bd'},bdTxt):null,stay?h('div',{class:'jk-stay'},stay):null);
     el.title='タップで演出をスキップ';el.onclick=()=>{el.classList.remove('anim');const g=el.closest('.g-janken');if(g)g.classList.remove('chanting');P.animAt=0;P.revealUntil=0;};
   }else{
     const op=s.picks[opp],mp=s.picks[me];

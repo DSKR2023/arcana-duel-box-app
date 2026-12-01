@@ -75,7 +75,7 @@ RT.mount=function(def,cx){
     const dt=Math.min(100,now-last);last=now;
     // countdown overlay
     if(now<startAt){const n=Math.ceil((startAt-now)/(reduced()?300:800));if(n!==counted){counted=n;ov.replaceChildren(h('div',{class:'rt-count'},String(Math.max(1,Math.min(3,n)))));}}
-    else if(counted!==0){counted=0;ov.replaceChildren(h('div',{class:'rt-count'},'GO!'));setTimeout(()=>{if(counted===0&&!stallSince)ov.replaceChildren();},700);}
+    else if(counted!==0){counted=0;ov.replaceChildren(h('div',{class:'rt-count rt-go'},'GO!'));setTimeout(()=>{if(counted===0&&!stallSince)ov.replaceChildren();},450);}
     if(now>=startAt&&!paused&&!over){
       acc+=dt;let n=0;let stalled=false;
       while(acc>=tickMs&&n<6){if(!stepOnce()){stalled=true;break;}acc-=tickMs;n++;if(over)break;}

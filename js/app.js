@@ -191,19 +191,21 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
   const tab=app.lobbyTab||'all';const shown=tabOf(tab);
   let sel=app.lobbySel&&shown.includes(app.lobbySel)?app.lobbySel:shown[0];app.lobbySel=sel;
   const slideHolder=h('div');
-  const slideBox=g=>h('div',{class:'card slidecard'},h('div',{class:'row'},h('b',null,`「${GD(g).name}」の遊び方`),h('span',{class:'mut'},'(ゲームのカードを選ぶと切り替わります)')),ADB.slideshow(g),
+  const slideBox=g=>h('div',{class:'card slidecard'},h('div',{class:'row'},h('b',null,`「${GD(g).name}」の遊び方`),h('span',{class:'mut'},'(カードの「📖 遊び方を見る」で切り替わります。文字の説明は6秒ごと/◀▶で送れます)')),ADB.slideshow(g),
     h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',disabled:!can||GD(g).implemented===false||!ADB.meta.isOpen(g),onclick:()=>hostSetGame(g)},ADB.meta.isOpen(g)?'このゲームで遊ぶ':'🔒 ストーリーで勝って解放')));
   // with many games the slides sit below the cards: bring them into view when another card is picked (as little scrolling as needed)
   const showSlides=()=>{try{slideHolder.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}};
   const list=h('div',{class:'cards glist'},shown.map(g=>{const d=GD(g);const pend=d.implemented===false;const lock=!ADB.meta.isOpen(g);
-    return h('div',{class:'card gamecard'+(g===sel?' sel':'')+(lock?' locked':''),'data-g':g,style:{'--gc':d.color||'var(--line)'},onclick:e=>{if(e.target.closest('button'))return;if(app.lobbySel===g)return;app.lobbySel=g;[...list.children].forEach(c=>c.classList.toggle('sel',c.dataset.g===g));slideHolder.replaceChildren(slideBox(g));showSlides();
+    const pickSlides=()=>{if(app.lobbySel===g){showSlides();return;}app.lobbySel=g;[...list.children].forEach(c=>c.classList.toggle('sel',c.dataset.g===g));slideHolder.replaceChildren(slideBox(g));showSlides();
         const im=slideHolder.querySelector('img');if(im&&!im.complete)im.addEventListener('load',showSlides,{once:true});else setTimeout(showSlides,300);   // the picture makes the box taller
-        ADB.snd.play('click');}},
+        ADB.snd.play('click');};
+    return h('div',{class:'card gamecard'+(g===sel?' sel':'')+(lock?' locked':''),'data-g':g,style:{'--gc':d.color||'var(--line)'},onclick:e=>{if(e.target.closest('button'))return;pickSlides();}},
       h('div',{class:'corner'},d.isNew?h('span',{class:'badge new'},'NEW'):null,d.enabled===false?h('span',{class:'badge dev'},'DEV'):null),
       h('h3',null,d.name),h('div',{class:'en'},d.en),h('div',{class:'gdesc'},d.desc),h('div',{class:'pv'},gamePreview(g)),
       h('div',{class:'gmeta'},h('span',{class:'badge ctl',title:d.control==='keyboard'?'キーボードだけで遊びます':'マウス/タップだけで遊びます'},d.control==='keyboard'?'⌨ キーボード':'🖱 マウス/タップ'),GENRE_NAME[d.genre]?h('span',{class:'badge gen'},GENRE_NAME[d.genre]):null),
       h('div',{class:'mut'},lock?'ストーリーモードで、このゲームに勝つと解放されます':'戦績:'+statLine(g)),
-      h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?'🔒 未解放':'選択する'));}));
+      h('div',{class:'gbtns'},h('button',{type:'button',class:'btn sm gbtn-how',onclick:pickSlides},'📖 遊び方を見る'),
+        h('button',{class:'btn pri',disabled:!can||pend||lock,onclick:()=>hostSetGame(g)},pend?'準備中':lock?'🔒 未解放':'▶ このゲームで遊ぶ')));}));
   slideHolder.append(slideBox(sel));
   const tabsEl=tabsOn?h('div',{class:'gtabs',role:'tablist','aria-label':'ジャンル'},ADB.GENRES.filter(t=>tabOf(t.id).length).map(t=>h('button',{class:'btn sm'+(tab===t.id?' on':''),role:'tab','aria-selected':tab===t.id,onclick:()=>{ADB.snd.play('click');app.lobbyTab=t.id;render();}},t.name,h('span',{class:'gcount'},String(tabOf(t.id).length))))):null;
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>{closeNet();go('mode');}),h('h2',null,'ミニゲームを選択'),h('span',{class:'mut'},{npc:'CPUとの勝負',online:'ほかのプレイヤーと勝負',local:'ローカル'}[app.mode])),
@@ -507,7 +509,7 @@ SCREENS.play=()=>{const r=app.room,g=r.gameId,m=app.match;let s=null,board;
   else if(g==='rune'&&A>=0){const vertL=window.innerWidth<761&&s.N>=8;const row=A===vs?(vertL?'右の列':'下の段'):(vertL?'左の列':'上の段');turnName=(whoIs(A)==='あなた'?'あなたの番':r.players[A].name+' の番')+`:${row}の光っている穴をタップ`;turnCls=' mine';}
   else{turnName=r.players[s.turn].name+' の番'+(g==='rune'&&!s.over?'…':'');if(g==='rune'&&!s.over)turnCls=' theirs';}
   const lastMove=(()=>{const hh=app.hist[app.hist.length-1];if(g!=='rune'||an||!hh||hh.seat<0||!r.players[hh.seat])return null;return `直前の手 — ${r.players[hh.seat].name}:${hh.desc}`;})();
-  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
+  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName),h('span',{class:'mclk','aria-label':'持ち時間'},[0,1].map(sd=>h('span',{class:'mc'+sd},`P${sd+1} `,h('b',{class:'clock','data-clock':sd},ADB.fmt(m?m.clocks[sd]:0))))),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
   const el=h('div',{class:'play'+(g==='rune'?' wide':'')},plate(0,sv),h('div',{class:'center-col'},top,out.el,out.ctl,h('div',{class:'logline'},an?'画面をタップすると、動きを飛ばせます':A<0&&!s.over?(isOnline()?'相手の手番です':'CPUが考えています…'):''),lastMove?h('div',{class:'lastmove'},lastMove):null),plate(1,sv));
   const coverF=ADB.hook(g,'cover');
   if(coverF&&app.mode==='local'&&!s.over&&coverF(s)&&app.coverFor!==s.turn+':'+s.rev){

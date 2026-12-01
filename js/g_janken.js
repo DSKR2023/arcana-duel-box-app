@@ -62,7 +62,7 @@ function resolve(s,ev){
   const rec={r:s.round,p:[a,b],w,dmg:0,sion:viaSion,hp:null,stay:'none'};
   if(w===-1){for(const[sd,t]of[[0,a],[1,b]]){s.disc[sd][t]++;s.ever[sd][t]++;}ev.push({e:'draw',p:[a,b]});}
   else{
-    const l=1-w,wt=w===0?a:b,lt=w===0?b:a;const dmg=s.guard[l]?0:M.damage(s,w,wt);rec.dmg=dmg;if(s.guard[l])rec.guard=true;
+    const l=1-w,wt=w===0?a:b,lt=w===0?b:a;const dmg=s.guard[l]?0:M.damage(s,w,wt);rec.dmg=dmg;if(s.guard[l])rec.guard=true;else{const rk=wt===0?s.field[w].filter(c=>c[0]===0).length:0;let br=s.field[l].filter(c=>c[0]===2).length;if(s.rules.barrier!=='keep')br=Math.min(1,br);rec.bd=[2,rk,br];}   // bd: base 2 / +Rocks on the winner's field / -shields on the loser's field (shown in the result)
     s.hp[l]=Math.max(0,s.hp[l]-dmg);s.wins[w]++;s.disc[l][lt]++;s.ever[l][lt]++;
     if(s.rules.barrier!=='keep'&&!s.guard[l]){const i=s.field[l].findIndex(c=>c[0]===2);if(i>=0){s.field[l].splice(i,1);s.disc[l][2]++;s.ever[l][2]++;rec.broke=l;ev.push({e:'break',seat:l});}}   // the shield is used up (-> discard pile)
     if(s.hp[l]>0){

@@ -83,3 +83,25 @@
 @media(prefers-reduced-motion:reduce){.rt-count{animation:none}}
 @media(max-width:480px){.glist{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.glist .gamecard .gdesc{min-height:0}.slides .sl-glyph{font-size:34px}.slides .sl-stage{min-height:210px}}
 @keyframes slprog{from{width:0}to{width:100%}}
+
+/* two-step confirm bar (Muse review): big, thumb-reachable, above the safe area */
+.kit-confirmbar{position:fixed;left:50%;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 24px);
+  background:#101a2eef;border:1px solid var(--gold);border-radius:14px;padding:8px 10px;box-shadow:0 8px 28px #000a}
+.kit-confirmbar .kcb-msg{font-size:13px;color:var(--gold2);white-space:nowrap}
+.kit-confirmbar .btn{min-height:46px;min-width:88px;font-size:16px;font-weight:800}
+@media(max-width:480px){.kit-confirmbar .kcb-msg{display:none}.kit-confirmbar .btn{flex:1;min-width:110px}.kit-confirmbar{left:12px;right:12px;transform:none}}
+
+.gbtns{display:flex;flex-direction:column;gap:6px}
+.glist .gamecard .gbtns .btn{width:100%}
+.gbtn-how{min-height:40px;background:#16223d;border-color:#3b4d78;color:var(--tx)}
+/* Muse review: card height should not depend on name length; fade at the bottom of long lists is skipped (cards wrap) */
+.glist .gamecard h3{min-height:2.5em;display:flex;align-items:center}
+
+/* GO! must not hide the first move: small, see-through, at the top edge of the board */
+.rt-over:has(.rt-go){align-items:flex-start;padding-top:6px}
+.rt-count.rt-go{font-size:clamp(26px,6vw,44px);opacity:.78;animation:rtgo .45s ease-out forwards}
+@keyframes rtgo{from{opacity:0;transform:translateY(-8px)}30%{opacity:.85}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.rt-count.rt-go{animation:none}}
+/* skill buttons: a colour of their own (violet) so they do not compete with the gold "decide" buttons */
+.kit-skill{border-color:#b77bff;background:linear-gradient(#7b4fd0,#55328f);box-shadow:0 0 12px #8a5cf066}
+.kit-dock[data-state=cooling] .kit-skill{background:linear-gradient(90deg,#2a3858 calc(var(--cd)*100%),#55328f 0)}
