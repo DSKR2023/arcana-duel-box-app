@@ -57,10 +57,10 @@ U.render=function(ctx){
         if(S.mode){S.mode=null;S.sel=[];ctx.refresh();return;}
         if(ch==='chrono'){if(A_.check(s,{t:'skill',k:ch}))ADB.toast('対象がありません');else{ADB.snd.play('skill');ctx.submit({t:'skill',k:ch});}return;}
         ADB.snd.play('skill');S.mode=ch;S.sp=null;S.sel=[];ctx.refresh();}},S.mode?'スキルをやめる':`スキル:${nm[0]}`));
-      if(!S.mode)ctl.append(h('div',{class:'mut'},nm[1]));}
-    if(S.mode==='nox')ctl.append(h('div',{class:'banner'},S.sel.length?'入れ替える相手の通常記号を選択':'自分の記号(鍵以外)を選択'));
-    if(S.mode==='gear')ctl.append(h('div',{class:'banner'},`ロックする空きマスを選択(${S.sel.length}/2)`));
-    if(S.mode==='sion')ctl.append(h('div',{class:'banner'},S.sel.length?'移動先の隣接空きマスを選択':'動かす自分の記号を選択(手番を消費)'));
+      if(!S.mode)ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1]));}
+    if(S.mode==='nox')ctl.append(ADB.ui.kit.skillNote(ADB.CHARS[ch].skills.astral[0],ADB.CHARS[ch].skills.astral[1],[(S.sel.length?'':'▶ ')+'自分の記号(鍵以外)を選択',(S.sel.length?'▶ ':'')+'入れ替える相手の通常記号を選択']));
+    if(S.mode==='gear')ctl.append(ADB.ui.kit.skillNote(ADB.CHARS[ch].skills.astral[0],ADB.CHARS[ch].skills.astral[1],[`▶ ロックする空きマスを選択(${S.sel.length}/2)`]));
+    if(S.mode==='sion')ctl.append(ADB.ui.kit.skillNote(ADB.CHARS[ch].skills.astral[0],ADB.CHARS[ch].skills.astral[1],[(S.sel.length?'':'▶ ')+'動かす自分の記号を選択(手番を消費)',(S.sel.length?'▶ ':'')+'移動先の隣接空きマスを選択']));
     if(S.sp==='trap')ctl.append(h('div',{class:'banner'},'罠:相手には見えません。踏まれると相手の手番を消費'));
     if(S.sp==='phantom')ctl.append(h('div',{class:'banner'},'幻影:相手の通常記号を消して置く(2手で消滅)'));
     if(S.sp==='push')ctl.append(h('div',{class:'banner'},'矢印:置いたあと、隣の記号を1マス押します'));

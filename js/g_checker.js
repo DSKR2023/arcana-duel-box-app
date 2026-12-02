@@ -216,13 +216,15 @@ M.ai=(s,level,ctx)=>{
     if(rnd()<ADB.cpuParam(level,{easy:[.22,.04]}))pick=Math.floor(rnd()*Math.min(scr.length,6));
     return strip(scr[Math.min(pick,scr.length-1)][0]);}
   if(tier==='normal'){
-    const B={n:0,max:20000,t1:Date.now()+250*sc*4+30,deep:1};
-    const ml=all;order(ml);let res=null;try{res=rootSearch(s,3,B,ml,true);}catch(e){if(e!==TIMEUP)throw e;}
+    // strength ladder: Lv4 reads 3 plies, Lv5 4, Lv6 5, Lv7 6 (measured: with a flat depth 3 the levels 4-7 were all about equal)
+    const nd=Math.max(3,Math.min(6,ADB.lv(level)-1));
+    const B={n:0,max:20000+nd*15000,t1:Date.now()+(250+nd*40)*sc+30,deep:1};
+    const ml=all;order(ml);let res=null;try{res=rootSearch(s,nd,B,ml,true);}catch(e){if(e!==TIMEUP)throw e;}
     if(!res)res=ml.map(a=>[a,0]);
     const noise=ADB.cpuParam(level,{normal:[.12,.02]});let pick=0;
     if(res.length>1&&rnd()<noise){const top=res[0][1];const near=res.filter(x=>x[1]>top-40&&x[1]<BIG/4);if(near.length>1)pick=res.indexOf(near[1]);}
     return strip(res[pick][0]);}
-  const B={n:0,max:Math.round(90000*(ctx.budget||1)),t1:Date.now()+(ctx.ms||220)*Math.max(.01,sc),deep:3};
+  const B={n:0,max:Math.round(300000*(ctx.budget||1)),t1:Date.now()+(ctx.ms||(ADB.lv(level)>=10?600:ADB.lv(level)>=9?450:300))*Math.max(.01,sc),deep:3};
   const ml=all;order(ml);const res=rootSearch(s,9,B,ml,false);
   return strip((res&&res[0][0])||ml[0]);};
 // ---------- text ----------

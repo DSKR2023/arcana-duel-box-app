@@ -42,9 +42,9 @@ U.render=function(ctx){
         ADB.snd.play('skill');
         if(ch==='chrono'){if(E.check(s,{t:'skill',k:ch})){ADB.toast('対象がありません');return;}ctx.submit({t:'skill',k:ch});}
         else{S.mode=ch;S.sp=null;S.from=null;ctx.refresh();}},},S.mode?'スキルをやめる':`スキル:${nm[0]}`)));
-      if(S.mode==='nox')ctl.append(h('div',{class:'banner'},'奪う相手の通常石を選択'));
-      if(S.mode==='sion')ctl.append(h('div',{class:'banner'},S.from==null?'動かす自分の石を選択':'移動先の空きマスを選択'));
-      if(!S.mode)ctl.append(h('div',{class:'mut'},nm[1]+'(1回/ゲーム)'));
+      if(S.mode==='nox')ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1],['▶ 奪う相手の通常石を選択']));
+      if(S.mode==='sion')ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1],[S.from==null?'▶ 動かす自分の石を選択':'動かす自分の石を選択済み','移動先の空きマスを選択'].map((x,i)=>(i===(S.from==null?0:1)&&i===1?'▶ '+x:x))));
+      if(!S.mode)ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1]+'(1回/ゲーム)'));
     }
     if(E.legalPlain(s,A).length===0&&!s.over){ctl.append(h('div',{class:'banner'},'置ける場所がありません。スキップしてください'+(E.hasAnyMove(s,A)?'(スキルの「戦術移動」を使うこともできます)':'')),h('button',{class:'btn pri',onclick:()=>ctx.submit({t:'pass'})},'⏭ スキップ(次は相手の番)'));}
     if(S.sp==='g')ctl.append(h('div',{class:'banner'},'相手の通常石に上書きして挟みます(次の自手番に消滅)'));

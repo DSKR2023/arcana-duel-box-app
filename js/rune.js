@@ -66,9 +66,11 @@ R.check=function(s,a){
   if(!tmp.length)return'empty';return null;
 };
 // rec (optional array) records the board after every single stone (for the one-by-one animation). The AI calls apply without it (no cost).
-function core(s0,a,rec){
-  const err=R.check(s0,a);if(err)return{err};
-  const s=ADB.clone(s0);s.rev++;const seat=s.turn;const ev=[];
+// structural copy for the CPU search only (same result as ADB.clone, ~10x faster; `fast` = the move already came from R.legal, so it is not re-validated)
+function fastClone(s){const t=Object.assign({},s);t.p=[s.p[0].slice(),s.p[1].slice()];t.goal=s.goal.slice();t.mana=s.mana.slice();if(s.bonus)t.bonus=s.bonus.slice();if(s.swept)t.swept=s.swept.slice();return t;}
+function core(s0,a,rec,fast){
+  if(!fast){const err=R.check(s0,a);if(err)return{err};}
+  const s=fast?fastClone(s0):ADB.clone(s0);s.rev++;const seat=s.turn;const ev=[];
   const o=1-seat;let rev=false;const sk=a.sk;
   if(sk){s.mana[seat]=0;ev.push({e:'skill',seat,k:sk.k});
     if(sk.k==='chrono')rev=true;
@@ -144,6 +146,7 @@ function core(s0,a,rec){
   return{s,ev,confirmed:true};
 }
 R.apply=(s0,a)=>core(s0,a,null);
+R.applyS=(s0,a)=>core(s0,a,null,true);   // CPU search: no validation, cheap copy
 R.applyT=(s0,a)=>core(s0,a,[]);   // same result, plus a 'sow' event holding the step-by-step frames
 R.byTime=s=>{const side=sd=>R.sweepOn(s)?s.p[sd].join('').split('').reduce((q,t)=>q+PTS[t],0):0;   // time is up: with the sweep rule the stones on a side count for its owner
   const a0=R.score(s,0)+side(0),a1=R.score(s,1)+side(1);return a0===a1?-1:a0>a1?0:1;};
@@ -162,28 +165,30 @@ R.legal=function(s,withSkills){
   }
   return out.filter(a=>R.check(s,a)===null);
 };
+R.W_SIDE=1.0;   // value of a stone left on a side (with the "sweep" rule it ends up in that side owner's goal): 0.3 made deeper searches PLAY WORSE (Lv.10 lost to Lv.7); 1.0 makes the ladder monotonic (simulation, 20 games each)
 R.eval=function(s,me){
   const d=R.score(s,me)-R.score(s,1-me);
   let side=0;for(const t of s.p[me].join(''))side+=PTS[t];for(const t of s.p[1-me].join(''))side-=PTS[t];
-  return d*3+side*(R.sweepOn(s)?0.3:0.08)+(s.mana[me]-s.mana[1-me])*0.3;   // with the sweep rule the stones on my side are (mostly) my points
+  return d*3+side*(R.sweepOn(s)?(R.W_SIDE==null?0.3:R.W_SIDE):0.08)+(s.mana[me]-s.mana[1-me])*0.3;   // with the sweep rule the stones on my side are (mostly) my points
 };
 R.ai=function(s,d){
   const lv=ADB.lv(d),me=s.turn;
-  const pRand=[.8,.55,.35,.18,.05,0,0,0,0,0][lv-1],noise=[3.5,2.5,1.8,1,.3,0,0,0,0,0][lv-1];
+  const pRand=[.8,.55,.35,.18,.05,.04,0,0,0,0][lv-1],noise=[3.5,2.5,1.8,1,.3,1.2,0,0,0,0][lv-1];
   const plain=R.legal(s,false);
   if(Math.random()<pRand)return plain[Math.floor(Math.random()*plain.length)];
-  const depth=[1,1,1,1,1,2,3,4,6,9][lv-1],lim=lv>=10?1400:lv>=9?1000:600;
+  // odd depths only: measured, an even depth (ends on the opponent's reply) played weaker than the next lower odd one (depth 2 < depth 1: 33%; depth 4 < depth 3: 43%)
+  const depth=[1,1,1,1,1,3,3,5,7,9][lv-1],lim=lv>=10?1400:lv>=9?1000:600;
   let deadline=Infinity;
   function search(st,dd,alpha,beta){
-    if(st.over)return(st.winner===me?1000:st.winner===-1?0:-1000)+R.eval(st,me)*0.01;
+    if(st.over)return(st.winner===me?1000+dd:st.winner===-1?0:-1000-dd)+R.eval(st,me)*0.01;   // +dd: a win found sooner (more depth left) is better, a loss found sooner is worse
     if(dd===0)return R.eval(st,me);
     if(Date.now()>deadline)throw ADB.TIMEUP;
     const mx=st.turn===me;const l=R.legal(st,false);let best=mx?-1e9:1e9;
-    for(const a of l){const r=R.apply(st,a);const v=search(r.s,r.s.turn===st.turn?dd:dd-1,alpha,beta);
+    for(const a of l){const r=R.applyS(st,a);const v=search(r.s,r.s.turn===st.turn?dd:dd-1,alpha,beta);
       if(mx){if(v>best)best=v;alpha=Math.max(alpha,v);}else{if(v<best)best=v;beta=Math.min(beta,v);}if(beta<=alpha)break;}
     return best;}
   const cand=lv>=3?R.legal(s,true):plain;
-  return ADB.deepen(cand,depth,lim,(a,dd,dl,alpha)=>{deadline=dl;const r=R.apply(s,a);
+  return ADB.deepen(cand,depth,lim,(a,dd,dl,alpha)=>{deadline=dl;const r=R.applyS(s,a);
     let v=search(r.s,r.s.turn===me?dd:dd-1,noise?-1e9:alpha,1e9)+Math.random()*noise;
     if(a.sk)v+=(R.eval(r.s,me)-R.eval(s,me)>3)?0.5:-1.5;return v;})||plain[0];
 };

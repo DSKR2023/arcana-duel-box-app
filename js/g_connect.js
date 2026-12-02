@@ -188,6 +188,38 @@ function evalLeaf(s){   // value for the side to move (s.turn)
   if(tt>=2)sc-=3000;else if(tt===1)sc-=220;
   return sc;}
 const TIMEUP={timeup:true};
+// ---- search (negamax + alpha-beta + transposition table + tactical shortcuts) ----
+// Zobrist hash of everything that can change the outcome (stones, freeze timers, lids, unused specials / skills, whose turn, the handicap stone)
+const ZB=(()=>{let t=0x2545F491;const r=()=>{t=(t+0x6D2B79F5)|0;let x=Math.imul(t^(t>>>15),t|1);x^=x+Math.imul(x^(x>>>7),x|61);return(x^(x>>>14))|0;};
+  const mk=n=>{const a=new Int32Array(n);for(let i=0;i<n;i++)a[i]=r();return a;};
+  return{b1:mk(9*64),b2:mk(9*64),z1:mk(4*64),z2:mk(4*64),l1:mk(4*8),l2:mk(4*8),m1:mk(24),m2:mk(24)};})();
+function hashOf(s){const b=s.b,z=s.z,lid=s.lid;let h1=s.turn?0x1234567:0,h2=s.turn?0x7654321:0;
+  for(let i=0;i<b.length;i++){const v=b[i];if(v){h1^=ZB.b1[v*64+i];h2^=ZB.b2[v*64+i];const q=z[i];if(q){h1^=ZB.z1[q*64+i];h2^=ZB.z2[q*64+i];}}}
+  for(let c=0;c<W;c++){const q=lid[c];if(q){h1^=ZB.l1[q*8+c];h2^=ZB.l2[q*8+c];}}
+  let m=0;for(let k=0;k<6;k++)if(s.sp[k])m|=1<<k;if(s.sk[0])m|=64;if(s.sk[1])m|=128;if(s.bonus)m|=256;if(s.bonusDue)m|=512;
+  for(let k=0;k<10;k++)if(m&(1<<k)){h1^=ZB.m1[k];h2^=ZB.m2[k];}
+  return(h2>>>11)*4294967296+(h1>>>0);}
+// playable cells where a normal stone of `o` completes a line (the cell indices)
+function winCells(s,o){const out=[];for(const t of placeCells(s))if(winsAt(s,t.i,o))out.push(t);return out;}
+// free placement: only cells within 2 squares of a stone are searched (the whole board when it is empty)
+function nearCells(s){const H=s.H,b=s.b,m=new Uint8Array(b.length);let any=false;
+  for(let i=0;i<b.length;i++)if(b[i]){any=true;const x=i%W,y=(i/W)|0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<W&&ny>=0&&ny<H)m[ny*W+nx]=1;}}
+  return any?m:null;}
+const mcode=a=>a.t!=='place'?-1:(KI[a.sp||'n']+1)*100+(a.c!=null?a.c:a.i);
+// moves of the side to move at `ply` (0 = root). Plies below B.sp also try the special stones / skills (pruned: only ones that touch something).
+function genTree(s,B,ply,wc,oc,tt){
+  const seat=s.turn;let mv=gen(s,seat,s.bonus?2:(ply<B.sp?1:2));
+  if(!s.gr&&!s.bonus){const nm=nearCells(s);if(nm)mv=mv.filter(a=>a.t!=='place'||a.sp==='pierce'||nm[a.i]);}
+  // forced reply: the opponent threatens a line and I cannot win at once -> (outside the special-stone plies) only the blocking stones are worth a look
+  if(!s.bonus&&ply>=B.sp&&oc.length&&!wc.length){const cells=new Set(oc.map(t=>t.i));const bl=mv.filter(a=>a.t==='place'&&!a.sp&&cells.has(s.gr?colH(s,a.c)*W+a.c:a.i));if(bl.length)mv=bl;}
+  const wi=new Set(wc.map(t=>t.i)),bi=new Set(oc.map(t=>t.i));
+  for(const a of mv){let o=0;
+    if(a.t==='place'){const i=a.sp==='pierce'?-1:(s.gr?colH(s,a.c)*W+a.c:a.i);
+      if(!a.sp){o=20-(s.gr?Math.abs(a.c-3)*2:Math.abs(a.i%W-3)+Math.abs(((a.i/W)|0)-3));if(wi.has(i))o+=5000;else if(bi.has(i))o+=3000;}
+      else o=2;
+      if(tt!=null&&mcode(a)===tt)o+=10000;}
+    a._o=o;}
+  mv.sort((x,y)=>y._o-x._o);return mv;}
 // value, for player `p` (who just made the move leading to `c`), of the position `c`
 function childValue(c,p,d,alpha,beta,ply,B){
   if(c.over)return c.winner<0?0:(c.winner===p?BIG-ply:-(BIG-ply));
@@ -196,27 +228,41 @@ function childValue(c,p,d,alpha,beta,ply,B){
 function nega(s,d,alpha,beta,ply,B){   // value for s.turn of a position that is not over
   if(d<=0)return evalLeaf(s);
   B.n++;if(B.n>B.max||((B.n&127)===0&&Date.now()>B.t1))throw TIMEUP;
-  const seat=s.turn;const mv=gen(s,seat,ply>=B.deep?2:1);
+  const seat=s.turn;let wc=[],oc=[];
+  if(!s.bonus){wc=winCells(s,seat);if(wc.length)return BIG-ply-1;                // a stone that finishes a line: the game ends next ply
+    oc=winCells(s,1-seat);
+    if(ply>=B.sp&&oc.length>=2)return-(BIG-ply-2);}   // two separate threats and no special in the tree: one block cannot stop both
+  const tt=ply<B.sp?B.tt1:B.tt0,key=hashOf(s);const e=tt.get(key);let ttm=null;
+  if(e){ttm=e.m;if(e.d>=d){if(e.f===0)return e.v;if(e.f===1&&e.v>=beta)return e.v;if(e.f===2&&e.v<=alpha)return e.v;}}
+  const mv=genTree(s,B,ply,wc,oc,ttm);
   if(!mv.length)return evalLeaf(s);
-  order(mv);
-  let best=-Infinity;
-  for(const a of mv){const v=childValue(step(s,a),seat,d-1,alpha,beta,ply+1,B);if(v>best)best=v;if(best>alpha)alpha=best;if(alpha>=beta)break;}
+  const a0=alpha;let best=-Infinity,bm=null;
+  for(const a of mv){const v=childValue(step(s,a),seat,d-1,alpha,beta,ply+1,B);if(v>best){best=v;bm=a;}if(best>alpha)alpha=best;if(alpha>=beta)break;}
+  if(tt.size>300000)tt.clear();
+  tt.set(key,{d,v:best,f:best<=a0?2:best>=beta?1:0,m:bm?mcode(bm):null});
   return best;}
-function order(mv){for(const a of mv)a._o=(a.t==='place'&&!a.sp?10-Math.abs((a.c!=null?a.c:a.i%W)-3):a.t==='place'?3:0);mv.sort((x,y)=>y._o-x._o);}
-// returns [[action,value],...] sorted best first (values exact only for the best when pruned=true)
-function rootSearch(s,depth,B,ml,full_){
-  let cand=ml.slice();let res=null;
+// iterative deepening at the root. cand = root moves; returns [[action,value],...] best first (exact values for every root move when `full_`)
+function rootSearch(s,depth,B,cand,full_){
+  let res=null;const seat=s.turn;cand=cand.slice();
+  const wc=s.bonus?[]:winCells(s,seat),oc=s.bonus?[]:winCells(s,1-seat);
+  if(!full_&&wc.length){for(const t of wc)return[[s.gr?{t:'place',c:t.c}:{t:'place',i:t.i},BIG]];}
   for(let d=1;d<=depth;d++){
     const vals=[];let alpha=-Infinity;let aborted=false;
+    // order: the previous iteration's ranking, otherwise blocks / centre first
     try{for(const a of cand){
-        const v=childValue(step(s,a),s.turn,d-1,full_?-Infinity:alpha-0.5,Infinity,1,B);
+        const v=childValue(step(s,a),seat,d-1,full_?-Infinity:alpha-0.5,Infinity,1,B);
         vals.push([a,v]);if(v>alpha&&!full_)alpha=v-1e-6;}}
     catch(e){if(e!==TIMEUP)throw e;aborted=true;}
-    if(aborted){if(res)break;if(vals.length)res=vals;break;}
+    if(aborted){if(!res&&vals.length)res=vals.sort((x,y)=>y[1]-x[1]);else if(res&&vals.length>1){   // keep the finished iteration, but trust a better move found in the cut-off one
+        const top=vals.reduce((m,x)=>x[1]>m[1]?x:m);if(top[1]>res[0][1]+1&&top[1]>=BIG/2){res=[top].concat(res.filter(x=>x[0]!==top[0]));}}
+      break;}
     vals.sort((x,y)=>y[1]-x[1]);res=vals;cand=vals.map(x=>x[0]);
     M.dbg={d,n:B.n};
-    if(res[0][1]>=BIG-50)break;}
+    if(res[0][1]>=BIG-50||res[0][1]<=-BIG+50&&d>=3)break;}
   return res;}
+// per-level strength: [max depth, root plies that try special stones / skills, time budget ms, chance to look 1-2 plies shallower (human oversight)]
+const NSTR={4:[4,1,260,.30],5:[5,1,380,.20],6:[7,2,450,.10],7:[9,2,520,.04]};
+const HSTR={8:[11,2,650],9:[13,2,1000],10:[16,2,1400]};
 M.ai=(s,level,ctx)=>{
   ctx=ctx||{};const tier=ctx.tier||ADB.cpuTier(level),rnd=ctx.rnd||Math.random,seat=s.turn;
   let all=gen(s,seat,0);if(!all.length)return null;
@@ -238,24 +284,24 @@ M.ai=(s,level,ctx)=>{
     let pick=0;if(sc.length>1&&rnd()<ADB.cpuParam(level,{easy:[.5,.5]}))pick=1+(rnd()<.5||sc.length<3?0:1);
     if(rnd()<ADB.cpuParam(level,{easy:[.65,.3]}))pick=Math.floor(rnd()*Math.min(sc.length,s.gr?7:sc.length));   // sloppy play: any candidate
     return strip(sc[Math.min(pick,sc.length-1)][0]);}
-  const sc=ADB.AI_SCALE==null?1:ADB.AI_SCALE;
-  if(tier==='normal'){
-    // 2-3 ply. Special stones and skills are used to finish, to escape a reach, and only now and then otherwise.
-    const depth=Math.round(ADB.cpuParam(level,{normal:[2,3]}));
-    let ml=gen(s,seat,1);if(!ml.length)ml=all;order(ml);
-    const win=ml.find(a=>{const c=step(s,a);return c.over&&c.winner===seat;});if(win)return strip(win);
-    const pressed=threats(s,1-seat)>0;
-    const base=ml.filter(a=>a.t==='place'&&!a.sp);
-    const think=list=>rootSearch(s,depth,{n:0,max:20000,t1:Date.now()+Math.max(20,150*sc),deep:1},list,true)||list.map(a=>[a,0]);
-    let res=think(!pressed&&base.length&&rnd()>=ADB.cpuParam(level,{normal:[.12,.35]})?base:ml);
-    if(res[0][1]<=-BIG/4&&res.length<ml.length)res=think(ml);      // every plain move loses: look for a way out
-    let pick=0;
-    if(res.length>1&&rnd()<ADB.cpuParam(level,{normal:[.35,.08]})){const top=res[0][1];const near=res.filter(x=>x[1]>top-120&&x[1]>-BIG/4&&x[1]<BIG/4);if(near.length>1)pick=res.indexOf(near[1+Math.floor(rnd()*Math.min(3,near.length-1))]);}
-    return strip(res[pick][0]);}
-  // hard
-  let ml=gen(s,seat,s.gr?0:1);if(!ml.length)ml=all;order(ml);
-  const B={n:0,max:Math.round(40000*(ctx.budget||1)),t1:Date.now()+(ctx.ms||200)*Math.max(.01,sc),deep:2};
-  const res=rootSearch(s,8,B,ml,false);
+  const sc=Math.max(.01,ADB.AI_SCALE==null?1:ADB.AI_SCALE);
+  const lv=ADB.lv(level);
+  let depth,sp,ms,slip=0;
+  if(tier==='normal'){const q=NSTR[lv]||NSTR[5];depth=q[0];sp=q[1];ms=q[2];slip=q[3];}
+  else{const q=HSTR[lv]||HSTR[10];depth=q[0];sp=q[1];ms=q[2];}
+  if(ctx.ms)ms=ctx.ms;if(ctx.budget)ms*=ctx.budget;
+  // human-like oversight (normal levels): now and then the CPU only looks 1-2 plies shallower than its level allows (never below 2: it still takes / blocks an immediate line)
+  if(slip&&rnd()<slip)depth=Math.max(2,depth-(rnd()<.5?1:2)-(lv<=5&&rnd()<.4?1:0));
+  if(!s.gr)depth=Math.max(2,depth-(tier==='normal'?1:2));       // free placement has a much wider tree
+  // root moves: every normal stone + the special stones / skills that touch something. Normal levels only use the extras when the search says they pay off.
+  let ml=gen(s,seat,s.bonus?2:1);if(!ml.length)ml=all;
+  const wc=s.bonus?[]:winCells(s,seat),oc=s.bonus?[]:winCells(s,1-seat);
+  const B={n:0,max:Math.round(4e5*(tier==='hard'?1.5:1)),t1:Date.now()+ms*sc,sp,tt0:new Map(),tt1:new Map()};
+  // root ordering (same recipe as inside the tree)
+  const wi=new Set(wc.map(t=>t.i)),bi=new Set(oc.map(t=>t.i));
+  for(const a of ml){let o=0;if(a.t==='place'){const i=a.sp==='pierce'?-1:(s.gr?colH(s,a.c)*W+a.c:a.i);if(!a.sp){o=20-(s.gr?Math.abs(a.c-3)*2:Math.abs(a.i%W-3)+Math.abs(((a.i/W)|0)-3));if(wi.has(i))o+=5000;else if(bi.has(i))o+=3000;}else o=2;}a._o=o;}
+  ml.sort((x,y)=>y._o-x._o);
+  const res=rootSearch(s,depth,B,ml,false);
   return strip((res&&res[0][0])||ml[0]);};
 M.evalS=evalS;M.akey=akey;M.normAct=normAct;M.makesLine=makesLine;
 

@@ -33,18 +33,37 @@ async function wakeScreen(on){try{
   else if(!on&&wakeLock){const w=wakeLock;wakeLock=null;await w.release();}
 }catch(e){wakeLock=null;}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&app.screen==='play')wakeScreen(true);});
+ADB.i18n.onChange=()=>{try{render();}catch(e){}};
 function render(force){
   ADB.snd.scene(sceneFor());wakeScreen(app.screen==='play');
   if(app.screen==='play'&&app.fc&&!force&&app.fcEl&&root.contains(app.fcEl))return;
   root.replaceChildren();document.querySelectorAll('.netpanel,.cover').forEach(e=>e.remove());   // a "pass the device" cover never outlives its screen
   const f=SCREENS[app.screen];if(f)root.append(f());
-  if(lastScreen!==app.screen){lastScreen=app.screen;window.scrollTo(0,0);ADB.voice&&ADB.voice.screen(app.screen);}   // a new screen starts at the top (phones keep the old scroll position otherwise)
+  if(lastScreen!==app.screen){lastScreen=app.screen;window.scrollTo(0,0);if(ADB.voice){ADB.voice.stop();ADB.voice.screen(app.screen);}}   // the line of the old screen is cut off at once   // a new screen starts at the top (phones keep the old scroll position otherwise)
   if(isOnline()&&['lobby','setup','result','play'].includes(app.screen))document.body.append(netPanel());
+  fitPlay();
+  if(app.screen==='lobby')setTimeout(announceNewGames,350);
 }
+// "new mini-games were added!": shown once for every game that opened since the player last saw the selection screen
+function announceNewGames(){if(app.screen!=='lobby'||!ADB.meta||document.querySelector('.modal .newgames'))return;const n=ADB.meta.takeNew();if(!n.length)return;
+  ADB.snd.play('mana');let m;const GD2=g=>ADB.GAMES[g]||{};
+  const box=h('div',{class:'col newgames'},h('h3',null,'🎉 新しいミニゲームが追加されました!'),
+    ...n.map(({g,src,lv})=>h('div',{class:'ng'},h('div',{class:'pv'},gamePreview(g)),h('div',{class:'col',style:{gap:'2px'}},h('b',null,GD2(g).name||g),h('div',{class:'mut'},GD2(g).desc||''),
+      h('div',{class:'gold'},src==='level'?`レベルアップで解放(Lv.${lv||'?'} 到達)`:src==='online'?'オンラインで勝って解放':'ストーリーで勝って解放')))),
+    h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',onclick:()=>m.remove()},'OK')));
+  m=ADB.modal(box);}
+// games whose board must fit the window without a page scroll: the centre column is scaled down (CSS zoom) just enough
+const FIT_GAMES=['janken'];
+function fitPlay(){const col=document.querySelector('.play > .center-col');if(!col)return;col.style.zoom='';
+  if(app.screen!=='play'||!app.room||!FIT_GAMES.includes(app.room.gameId))return;
+  const de=document.documentElement;let z=1;
+  for(let k=0;k<3;k++){const ov=de.scrollHeight-window.innerHeight;if(ov<=1)break;const ch=col.getBoundingClientRect().height;if(ch<50)break;z=Math.max(.5,z*(ch-ov-2)/ch);col.style.zoom=z.toFixed(3);}}
+addEventListener('resize',()=>{try{fitPlay();}catch(e){}});
 // ---------- screens ----------
 const SCREENS={};
 const back=(to,label)=>h('button',{class:'btn sm',onclick:()=>{ADB.snd.play('click');to();}},label||'← 戻る');
 SCREENS.title=()=>h('div',{class:'col title'},
+  ADB.i18n.button('langtop'),
   h('div',{class:'brand'},'ARCANA DUEL BOX / v'+ADB.VERSION),
   h('div',{class:'hero'},['chrono','nox','gear','sion','lumi'].map(c=>{const im=h('img',{src:ADB.img(c,'normal'),alt:ADB.CHARS[c].name});if(c==='lumi')im.addEventListener('click',()=>ADB.meta.lumiTap());return im;})),
   h('h1',null,'ARCANA DUEL BOX'),h('div',{class:'gold'},'アルカナ・デュエル・ボックス'),h('div',{class:'mut'},'魔導・機械・戦術を巡る、2人対戦ミニゲーム集'),
@@ -66,7 +85,8 @@ SCREENS.settings=()=>{const inp=h('input',{type:'text',maxlength:'20',value:myNa
       h('div',{class:'row'},h('button',{class:'btn sm',onclick:()=>{ADB.snd.play('place');ADB.snd.play('flip',0,.15);ADB.snd.play('connect',2,.45);}},'効果音を試す'),h('span',{class:'mut'},'音はこの端末だけに保存されます。画面右上の🔊でもオン/オフできます。')),
       h('button',{class:'btn pri',onclick:()=>{const n=cleanName(inp.value);if(!n){ADB.toast('表示名を入力してください');return;}store.set('name',n);ADB.snd.play('place');ADB.toast('保存しました');}},'表示名を保存')),
     ADB.ui.kit.settingsCard(()=>render()),
-    h('div',{class:'card col'},ADB.voice.card(()=>render())),installCard());};
+    h('div',{class:'card col'},ADB.voice.card(()=>render())),
+    h('div',{class:'card col'},h('div',{class:'field'},h('label',{'data-notr':''},'Language / 言語'),h('div',{class:'row'},ADB.i18n.button('')),h('div',{class:'mut'},'表示言語を切り替えます(ボイスは日本語のままです)。'))),installCard());};
 // ---------- install as an app (PWA) ----------
 const isStandalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}catch(e){return false;}};
 const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -113,7 +133,7 @@ window.__adbBack=function(){
   const b=document.querySelector('.topbar button');if(app.screen!=='title'&&b){b.click();return true;}
   return false;};
 async function doUpdate(){
-  if(app.screen==='play'||(app.net&&app.netState==='connected')){if(!confirm('対戦中・接続中です。更新すると接続が切れます。更新しますか?'))return;}
+  if(app.screen==='play'||(app.net&&app.netState==='connected')){if(!confirm(ADB.t('対戦中・接続中です。更新すると接続が切れます。更新しますか?')))return;}
   ADB.toast('更新しています…');
   try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
     if(reg){await reg.update();const w=reg.installing||reg.waiting;
@@ -196,7 +216,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
   // with many games the slides sit below the cards: bring them into view when another card is picked (as little scrolling as needed)
   const showSlides=()=>{try{slideHolder.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}};
   const list=h('div',{class:'cards glist'},shown.map(g=>{const d=GD(g);const pend=d.implemented===false;const lock=!ADB.meta.isOpen(g);
-    const pickSlides=()=>{if(app.lobbySel===g){showSlides();return;}app.lobbySel=g;[...list.children].forEach(c=>c.classList.toggle('sel',c.dataset.g===g));slideHolder.replaceChildren(slideBox(g));showSlides();
+    const pickSlides=()=>{if(ADB.voice)ADB.voice.stop();if(app.lobbySel===g){showSlides();return;}app.lobbySel=g;[...list.children].forEach(c=>c.classList.toggle('sel',c.dataset.g===g));slideHolder.replaceChildren(slideBox(g));showSlides();
         const im=slideHolder.querySelector('img');if(im&&!im.complete)im.addEventListener('load',showSlides,{once:true});else setTimeout(showSlides,300);   // the picture makes the box taller
         ADB.snd.play('click');};
     return h('div',{class:'card gamecard'+(g===sel?' sel':'')+(lock?' locked':''),'data-g':g,style:{'--gc':d.color||'var(--line)'},onclick:e=>{if(e.target.closest('button'))return;pickSlides();}},
@@ -220,7 +240,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
     h('div',{style:{height:'90px'}}));};
 function resetStats(){const m=ADB.modal(h('div',{class:'col'},h('h3',null,'通算戦績をリセットしますか?'),h('div',{class:'mut'},'すべての種目の勝敗が0に戻ります。接続・名前・設定は維持されます。'),
   h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{ADB.ALL_GAME_IDS.forEach(g=>app.room.stats[g]={w:[0,0],d:0});m.remove();pushRoom();ADB.toast('戦績をリセットしました');}},'リセットする'),h('button',{class:'btn',onclick:()=>m.remove()},'キャンセル'))));}
-function hostSetGame(g,rand){const r=app.room;if(!ADB.meta.isOpen(g)){ADB.toast('このゲームは、'+ADB.meta.lockHint(g));return;}r.gameId=g;r.rules=ADB.defaultRules(g);app.lobbySel=g;r.phase='setup';resetReady();ADB.snd.play('click');if(rand)ADB.toast('抽選結果:'+gname(g));app.screen='setup';pushRoom();}
+function hostSetGame(g,rand){if(ADB.voice)ADB.voice.stop();const r=app.room;if(!ADB.meta.isOpen(g)){ADB.toast('このゲームは、'+ADB.meta.lockHint(g));return;}r.gameId=g;r.rules=ADB.defaultRules(g);app.lobbySel=g;r.phase='setup';resetReady();ADB.snd.play('click');if(rand)ADB.toast('抽選結果:'+gname(g));app.screen='setup';pushRoom();}
 const charPicker=(sel,on,ed)=>h('div',{class:'charpick'},ADB.CHAR_IDS.map(c=>h('div',{class:'charcard'+(sel===c?' sel':''),role:'button',tabindex:ed?'0':'-1','aria-pressed':sel===c,onclick:()=>{if(ed)on(c);},style:{opacity:ed?1:.7}},
   h('img',{src:ADB.img(c,'normal'),alt:'',style:{width:'100%',height:'96px',objectFit:'cover',objectPosition:'50% 6%',display:'block'}}),h('div',null,ADB.CHARS[c].name))));
 SCREENS.setup=()=>{const r=app.room,g=r.gameId,online=isOnline(),guest=online&&app.role==='guest',me=seatMe(),connected=online?app.netState==='connected':true;
@@ -351,7 +371,7 @@ function startGame(){const r=app.room,g=r.gameId,mod=MODS[g];app.pauses=0;r.phas
   app.match={mod,s,clocks:[ADB.TIME.bank,ADB.TIME.bank],turnAt:now,startAt:now,npcT:null,ev:[],seed,first};app.hist=[{seat:-1,desc:'対戦開始',s,ev:[]}];
   app.screen='play';if(isOnline()){sendState([]);app.net.send({t:'start',room:r,seed:GD(g).hidden?0:seed,first});sendState([]);}   // hidden-information games: the guest must not be able to rebuild the secret state from the seed
   render();scheduleNpc();}
-function teardownPlay(){closePause(false);app.paused=false;app.panic=[false,false];if(ADB.ui.kit.cancelThink)ADB.ui.kit.cancelThink();hideGameEnd();ADB.anim.stop();if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);app.match=null;if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}}
+function teardownPlay(){closePause(false);closeRules();app.paused=false;app.panic=[false,false];if(ADB.ui.kit.cancelThink)ADB.ui.kit.cancelThink();hideGameEnd();ADB.anim.stop();if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);app.match=null;if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}}
 // ---------- turn-based match ----------
 function viewFor(s,seat){const g=app.room&&app.room.gameId,v=g&&ADB.hook(g,'view');return v?v(s,seat):s;}   // per-seat view of the state (hidden information is removed before it goes to the guest)
 function sendAux(d){if(isOnline()&&app.net)app.net.send({t:'aux',d});}
@@ -395,7 +415,7 @@ function submitUI(a){const m=app.match;if(!m||ADB.anim.active())return;
   if(m.s.turn!==seat)return;
   const r=submitAuth(seat,a);if(r.err){ADB.snd.play('err');ADB.toast('その操作はできません');}}
 function scheduleNpc(){const m=app.match;if(!m||app.paused)return;clearTimeout(m.npcT);if(!isAuth()||m.s.over||app.room.players[m.s.turn].ctl!=='npc')return;
-  const seat=m.s.turn,g=app.room.gameId,def=GD(g),ui=ADB.ui[g]||{},lv=app.room.level;
+  const seat=m.s.turn,g=app.room.gameId,def=GD(g),ui=ADB.ui[g]||{},lv=ADB.effLevel(g,app.room.level);
   const gen=m.npcGen=(m.npcGen||0)+1;          // a think that finishes after pause / resume / a newer schedule is ignored
   // newer games: the CPU waits like a person (ADB.cpuThink, 1.2-2.5 s); if the UI has think() it plays the ghost-cursor wander during that time
   const wait=def.thinkMs?(ui.think?200:ADB.cpuThink(lv)):350+Math.random()*750;
@@ -410,13 +430,25 @@ function finishTurnGame(w,reason){const m=app.match;settle();const wasOver=m.s.o
     const d=reason==='retire'?`${names[lose]}がリタイアしました`:reason==='time'?`${names[lose]}の持ち時間が切れました`:reason==='timeup'?'制限時間(5分)に到達。現在の状況で判定':reason==='error'?'エラーのため終了':'終了';
     app.hist.push({seat:-1,desc:d,s:ADB.clone(m.s),ev:[]});sendState([],d,-1);}const scf=ADB.hook(app.room.gameId,'scores');const sc=m.s.g==='rune'?[ADB.rune.score(m.s,0),ADB.rune.score(m.s,1)]:m.s.g==='eclipse'?ADB.eclipse.counts(m.s):scf?scf(m.s):null;
   endGame({winner:w,reason,scores:sc,detail:null,ms:Date.now()-m.startAt});}
+// "at rest" = no half-finished action (a round whose cards are not both in, a flipped first card, an extra stone to place ...)
+const REST={janken:s=>!s.pend&&s.picks[0]==null&&s.picks[1]==null,bluff:s=>s.phase==='offer',pairs:s=>!(s.up&&s.up.length),connect:s=>!s.bonus};
+function atRest(s){try{const f=REST[s.g];return f?!!f(s):true;}catch(e){return true;}}
 function matchTick(){const m=app.match;if(!m||m.s.over||app.screen!=='play')return;
-  if(app.paused){m.turnAt=Date.now();return;}                         // paused: nobody's clock runs
+  if(app.rulesOpen&&!isOnline()){m.turnAt=Date.now();return;}          // reading the rules (offline only): nobody's clock runs. Online the opponent is waiting, so it never stops.
+  // pause: the game is frozen but the clock of the player to move keeps running (otherwise pausing = unlimited thinking time)
   if(ADB.anim.active()){m.turnAt=Date.now();updatePortraits();return;}   // the stones are moving: nobody's clock runs
   {const t=m.s.turn,ms=m.clocks[t]-(Date.now()-m.turnAt),human=app.room.players[t].ctl!=='npc'&&(!isOnline()||t===seatMe());const sec=Math.ceil(ms/1000);if(human&&ms>0&&ms<=30000&&m._ls!==sec){m._ls=sec;if(sec<=10)ADB.snd.play('warn');if(ADB.voice){if(sec===10)ADB.voice.event(Math.random()<.5?'low':'time',{sec});else if(sec===30||sec===5)ADB.voice.event('time',{sec});}}}
   if(!isOnline()&&app.room.players[m.s.turn].ctl==='npc')m.turnAt=Date.now();   // the CPU has no turn clock (pausing again and again must not make it run out of time)
-  if(isAuth()){settle();const t=m.s.turn;if(m.clocks[t]<=0){m.s=m.mod.forfeit(m.s,t);finishTurnGame(m.s.winner,'time');return;}
-    if(Date.now()-m.startAt>=ADB.TIME.eventMax){finishTurnGame(m.mod.byTime(m.s),'timeup');return;}}
+  // watchdog: it is the CPU's turn but nothing happened for 12 s (a lost timer after a pause / animation) -> schedule the CPU again instead of waiting for the time limit
+  if(isAuth()&&!m.s.over&&!app.paused&&app.room.players[m.s.turn]&&app.room.players[m.s.turn].ctl==='npc'){
+    if(m.wRev!==m.s.rev||m.wTurn!==m.s.turn){m.wRev=m.s.rev;m.wTurn=m.s.turn;m.wAt=Date.now();}
+    else if(Date.now()-m.wAt>12000&&!ADB.anim.active()){m.wAt=Date.now();console.warn('CPU watchdog: rescheduling');scheduleNpc();}}
+  else m.wAt=Date.now();
+  if(isAuth()){settle();const t=m.s.turn;if(m.clocks[t]<=0){closePause(false);if(app.rulesModal){app.rulesModal.remove();app.rulesModal=null;app.rulesOpen=false;}m.s=m.mod.forfeit(m.s,t);finishTurnGame(m.s.winner,'time');return;}
+    // 5-minute cap: never cut a move / round in half (the result would be decided without the player seeing anything). Wait until the action in progress is complete (max +90 s).
+    if(Date.now()-m.startAt>=ADB.TIME.eventMax){
+      if(!m.capAt){m.capAt=Date.now();if(!atRest(m.s)){try{ADB.toast('制限時間(5分)に到達しました。この手(このラウンド)が終わったら判定します');}catch(e){}}}
+      if(atRest(m.s)||Date.now()-m.capAt>90000){closePause(false);finishTurnGame(m.mod.byTime(m.s),'timeup');return;}}}
   document.querySelectorAll('[data-clock]').forEach(e=>{const sd=+e.dataset.clock;let ms=m.clocks[sd]-(m.s.turn===sd&&!m.s.over?Date.now()-m.turnAt:0);if(!isAuth()&&false)ms=ms;e.textContent=ADB.fmt(ms);e.classList.toggle('low',ms<=10000);});
   updatePortraits();}
 setInterval(matchTick,250);
@@ -430,14 +462,22 @@ function endGame(res){const r=app.room;if(r.phase==='result')return;const g=r.ga
   r.phase='result';if(app.match&&app.match.npcT)clearTimeout(app.match.npcT);
   const fin=app.fc?app.fc.getState():null;if(fin&&fin.g==='fallen')r.finalFc={b:fin.b.map(b=>({sent:b.sent,cleared:b.cleared}))};
   // end-of-game timeline (counted from the moment the last move has finished moving): +2s "ゲーム終了!" banner, +4s result screen
-  const quick=res.reason==='disconnect'||res.reason==='error'||res.reason==='retire';
+  const quick=res.reason==='disconnect'||res.reason==='error'||res.reason==='retire';const endNoteTxt=endNote(res);
   const tOver=quick?0:Math.max(2000,GD(r.gameId).endDelay||0),tRes=quick?700:tOver+2000;   // a game with a longer last animation sets endDelay
   const jingle=()=>ADB.snd.play(res.winner===-1?'click':(app.mode==='local'?'win':(res.winner===seatMe()?'win':'lose')));
-  if(!quick&&isOnline()&&app.role==='host'&&app.net)app.net.send({t:'gend',d:tOver});   // the guest shows the same banner
-  if(quick)jingle();else setTimeout(()=>{if(app.room===r){showGameEnd();jingle();}},tOver);
+  if(!quick&&isOnline()&&app.role==='host'&&app.net)app.net.send({t:'gend',d:tOver,n:endNoteTxt});   // the guest shows the same banner
+  if(quick)jingle();else setTimeout(()=>{if(app.room===r){showGameEnd(endNote(res));jingle();}},tOver);
   setTimeout(()=>{if(app.room!==r)return;hideGameEnd();app.screen='result';if(app.fc){app.fc.destroy();app.fc=null;app.fcEl=null;}pushRoom();},tRes);}
 app._finish=w=>{if(app.match)finishTurnGame(w,'normal');else endGame({winner:w,reason:'ko',scores:null,detail:null,ms:3000});};   // used by the automatic tests
-function showGameEnd(){hideGameEnd();const d=h('div',{class:'gameend',role:'status'},h('span',null,'ゲーム終了!'));document.body.append(d);setTimeout(()=>d.remove(),5000);}
+function endNote(res){const r=app.room,names=r&&r.players?r.players.map(p=>p.name):['P1','P2'];const w=res&&res.winner,lose=w>=0?1-w:-1;
+  switch(res&&res.reason){
+    case'time':return lose>=0?`${names[lose]}の持ち時間が切れました`:'持ち時間切れ';
+    case'timeup':return '制限時間(5分)に到達。この時点の状況で判定しました';
+    case'retire':return lose>=0?`${names[lose]}がリタイアしました`:'リタイア';
+    case'disconnect':return '通信が切れました';case'error':return 'エラーのため終了';}
+  const hist=app.hist||[];let last=null;for(let i=hist.length-1;i>=0;i--){if(hist[i]&&hist[i].desc&&hist[i].seat>=0){last=hist[i];break;}}
+  return last?'最後の手: '+String(last.desc).replace(/\(得点[^)]*\)/,'').slice(0,60):'';}
+function showGameEnd(note){hideGameEnd();const d=h('div',{class:'gameend',role:'status'},h('span',null,'ゲーム終了!'),note?h('small',null,note):null);document.body.append(d);setTimeout(()=>d.remove(),5000);}
 function hideGameEnd(){document.querySelectorAll('.gameend').forEach(e=>e.remove());}
 SCREENS.result=()=>{const r=app.room,res=r.result;if(!res)return h('div',null,'...');if(app.story)return storyResult();const online=isOnline(),guest=online&&app.role==='guest',me=seatMe();
   const lab=s=>res.winner===-1?'DRAW':res.winner===s?'WIN':'LOSE';
@@ -478,7 +518,7 @@ function plate(seat,s){const r=app.room,p=r.players[seat];const ui=ADB.ui[r.game
     h('div',{class:'plate'+(turn?' turn':''),'data-plate':seat},h('div',{class:'nm'},p.name),h('div',{class:'cn'},`${ADB.CHARS[p.char].name} / P${seat+1}${p.ctl==='npc'?' / CPU Lv.'+r.level:''}`),
       clk,hud.lines.map(l=>h('div',{class:'cn'},l)),hud.mana!=null?h('div',{class:'mana'+(hud.mana>=5?' full':''),'aria-label':`マナ${hud.mana}/5`},h('span',{class:'ml'},'マナ'),[0,1,2,3,4].map(i=>h('i',{class:i<hud.mana?'on':''}))):null));}
 function mountFC(st,authority){const r=app.room;const mode=app.mode;const me=seatMe();const g=r.gameId,def=GD(g);
-  const cx={mode,state:st,auth:authority,seatMe:me,rules:ADB.clone(r.rules),seed:app.fcInit.seed,first:app.fcInit.first,chars:[r.players[0].char,r.players[1].char],diff:r.level,names:[r.players[0].name,r.players[1].name],
+  const cx={mode,state:st,auth:authority,seatMe:me,rules:ADB.clone(r.rules),seed:app.fcInit.seed,first:app.fcInit.first,chars:[r.players[0].char,r.players[1].char],diff:ADB.effLevel(g,r.level),names:[r.players[0].name,r.players[1].name],
     send:isOnline()?(m=>app.net.send(m)):null,
     onEnd:res=>{if(!isAuth())return;endGame(res);},
     onSkill:seat=>{app.skillFlash[seat]=Date.now();showSkillCutin(seat);},
@@ -509,7 +549,7 @@ SCREENS.play=()=>{const r=app.room,g=r.gameId,m=app.match;let s=null,board;
   else if(g==='rune'&&A>=0){const vertL=window.innerWidth<761&&s.N>=8;const row=A===vs?(vertL?'右の列':'下の段'):(vertL?'左の列':'上の段');turnName=(whoIs(A)==='あなた'?'あなたの番':r.players[A].name+' の番')+`:${row}の光っている穴をタップ`;turnCls=' mine';}
   else{turnName=r.players[s.turn].name+' の番'+(g==='rune'&&!s.over?'…':'');if(g==='rune'&&!s.over)turnCls=' theirs';}
   const lastMove=(()=>{const hh=app.hist[app.hist.length-1];if(g!=='rune'||an||!hh||hh.seat<0||!r.players[hh.seat])return null;return `直前の手 — ${r.players[hh.seat].name}:${hh.desc}`;})();
-  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName),h('span',{class:'mclk','aria-label':'持ち時間'},[0,1].map(sd=>h('span',{class:'mc'+sd},`P${sd+1} `,h('b',{class:'clock','data-clock':sd},ADB.fmt(m?m.clocks[sd]:0))))),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
+  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName),h('span',{class:'mclk','aria-label':'持ち時間'},[0,1].map(sd=>h('span',{class:'mc'+sd},`P${sd+1} `,h('b',{class:'clock','data-clock':sd},ADB.fmt(m?m.clocks[sd]:0))))),h('button',{class:'btn sm rulesbtn',onclick:openRules,'aria-label':'ルール'},'📖 ルール'),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
   const el=h('div',{class:'play'+(g==='rune'?' wide':'')},plate(0,sv),h('div',{class:'center-col'},top,out.el,out.ctl,h('div',{class:'logline'},an?'画面をタップすると、動きを飛ばせます':A<0&&!s.over?(isOnline()?'相手の手番です':'CPUが考えています…'):''),lastMove?h('div',{class:'lastmove'},lastMove):null),plate(1,sv));
   const coverF=ADB.hook(g,'cover');
   if(coverF&&app.mode==='local'&&!s.over&&coverF(s)&&app.coverFor!==s.turn+':'+s.rev){
@@ -522,8 +562,21 @@ function pauseAvailable(){return app.screen==='play'&&app.room&&app.room.phase==
 function closePause(resume){
   if(app.pauseModal){app.pauseModal.remove();app.pauseModal=null;}
   document.querySelectorAll('.pausemodal').forEach(e=>e.remove());
-  if(app.paused){app.paused=false;const m=app.match;if(m){m.turnAt=Date.now();if(app.pauseAt)m.startAt+=Date.now()-app.pauseAt;app.pauseAt=0;}   // paused time does not count toward the 5-minute limit
+  if(app.paused){app.paused=false;const m=app.match;if(m){m.turnAt=Date.now();app.pauseAt=0;}
     if(app.fc&&app.fc.pause)app.fc.pause(false);if(resume)scheduleNpc();}}
+// rules / how-to window during a game. Offline (CPU / local) the clock stops while it is open; online it keeps running (the opponent is waiting).
+app.rulesOpen=false;app.rulesModal=null;
+function closeRules(){if(app.rulesModal){app.rulesModal.remove();app.rulesModal=null;}if(app.rulesOpen){app.rulesOpen=false;const m=app.match;if(m)m.turnAt=Date.now();}}
+function openRules(){
+  if(!app.room||app.rulesModal)return;const g=app.room.gameId,gd=GD(g),online=isOnline();
+  app.rulesOpen=true;let m;
+  const sl=ADB.slideshow(g);
+  m=ADB.modal(h('div',{class:'col rulesbox'},h('div',{class:'row'},h('h3',{class:'grow'},`「${gd.name}」のルール`),h('button',{class:'btn sm',onclick:()=>{sl.destroy&&sl.destroy();closeRules();}},'閉じる')),
+    h('div',{class:'banner'},online?'オンライン対戦中は、持ち時間は止まりません。':'ルールを見ている間、持ち時間は止まっています。'),
+    sl,h('div',{class:'card col'},(gd.howto||[]).map(x=>h('div',null,x))),
+    ADB.ui[g]&&ADB.ui[g].guide?h('button',{class:'btn sm',style:{alignSelf:'flex-start'},onclick:()=>ADB.ui[g].guide()},'ⓘ くわしい説明'):null));
+  m.classList.add('rulesmodal');app.rulesModal=m;
+  new MutationObserver((l,o)=>{if(!document.body.contains(m)){o.disconnect();if(sl.destroy)sl.destroy();if(app.rulesModal===m){app.rulesModal=null;if(app.rulesOpen){app.rulesOpen=false;const mm=app.match;if(mm)mm.turnAt=Date.now();}}}}).observe(document.body,{childList:true});}
 function openPause(){
   if(!pauseAvailable())return;
   if(app.pauseModal){closePause(true);return;}                        // pressing it again = continue
@@ -533,7 +586,7 @@ function openPause(){
   ADB.anim.skip();                                                    // a running stone animation jumps to its end
   const guest=online&&app.role==='guest';
   const box=h('div',{class:'col pausebox'},h('h3',null,'ポーズ'),
-    online?h('div',{class:'mut'},'オンライン対戦中は、ゲームは止まりません(相手が待っています)。'):h('div',{class:'mut'},'ゲームを止めています。'),
+    online?h('div',{class:'mut'},'オンライン対戦中は、ゲームは止まりません(相手が待っています)。'):h('div',{class:'mut'},'ゲームを止めています。(持ち時間は止まりません)'),
     h('button',{class:'btn pri',onclick:()=>closePause(true)},'▶ 続ける'),
     h('button',{class:'btn',onclick:pauseOptions},'⚙ オプション'),
     h('button',{class:'btn',disabled:guest||!!app.story,onclick:restartMatch},'↻ 再度行う'+(guest?'(ホストのみ)':app.story?'(ストーリー中は不可)':'')),
@@ -551,10 +604,10 @@ function pauseOptions(){
   const fillVoice=()=>{const ph=m.querySelector('.voiceopt');if(ph)ph.replaceWith(h('div',{class:'voiceopt'},ADB.voice.card(fillVoice)));};fillVoice();
   document.body.append(m);}
 function restartMatch(){
-  if(!confirm('最初から始め直しますか?(この試合は記録されません)'))return;
+  if(!confirm(ADB.t('最初から始め直しますか?(この試合は記録されません)')))return;
   closePause(false);app.paused=false;teardownPlay();startSeries();}
 function retire(){
-  if(!confirm('リタイアしますか?(負けになります)'))return;
+  if(!confirm(ADB.t('リタイアしますか?(負けになります)')))return;
   try{ADB.meta.retire();}catch(e){}
   const online=isOnline();closePause(false);app.paused=false;
   if(online&&app.role==='guest'){if(app.net)app.net.send({t:'retire'});ADB.toast('リタイアしました');return;}   // the host ends the game when it receives this
@@ -684,7 +737,7 @@ function onNet(m){const r=app.room;
     const redraw=()=>{if(app.match===mm&&app.screen==='play')render();};
     if(mm.s.g==='rune'&&ADB.anim.play({ev:m.ev||[],final:m.s,N:m.s.N,who:whoIs,render:redraw,done:redraw}))return;
     if(app.screen==='play')render();return;}
-  if(m.t==='gend'){const d=Math.max(0,Math.min(10000,+m.d||0));setTimeout(()=>{if(app.room&&app.room.phase!=='result')showGameEnd();},d);return;}
+  if(m.t==='gend'){const d=Math.max(0,Math.min(10000,+m.d||0)),nt=String(m.n||'').slice(0,80);setTimeout(()=>{if(app.room&&app.room.phase!=='result')showGameEnd(nt);},d);return;}
   if(m.t==='reject'){ADB.snd.play('err');return;}
   if(m.t==='jk'){if(app.role==='host'&&ADB.first.hostChoose(m))return;ADB.first.onMsg(m,firstOpts());return;}
   if(m.t==='retire'&&app.role==='host'){endRetire(1);return;}

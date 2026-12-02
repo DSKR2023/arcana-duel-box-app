@@ -80,7 +80,7 @@ function arena(ctx,s,me,opp,decide){
 
 // ---------------------------------------------------------------- skill panel
 function skillPanel(ctx,s,me,opp){
-  const k=s.chars[me],sk=ADB.skillOf(k,'janken');const box=h('div',{class:'jk-panel kit-keep'},h('b',null,'【'+sk[0]+'】'),h('div',{class:'mut'},sk[1]));
+  const k=s.chars[me],sk=ADB.skillOf(k,'janken');const box=h('div',{class:'jk-panel kit-keep'},ADB.ui.kit.skillNote(sk[0],sk[1]));
   const go=a=>{P.panel=null;ctx.submit(a);};
   const row=h('div',{class:'row jk-prow'});
   if(k==='chrono'){box.append(h('div',null,'捨て札から手札に戻すカードを選んでください'));[0,1,2].forEach(t=>{const n=s.disc[me][t];row.append(h('button',{class:'btn jk-pbtn'+(P.arg===t?' on':''),disabled:!(n>0),onclick:()=>{P.arg=t;ctx.refresh();}},iconEl(t),NM[t]+' ×'+n));});}

@@ -73,8 +73,8 @@ U.render=function(ctx){
     const can=s.mana[A]>=5;const sk=S.skill;const nm=ADB.CHARS[ch].skills.rune;
     ctl.append(h('div',{class:'actions'},
       h('button',{class:'btn'+(sk?' on':''),disabled:!can&&!sk,onclick:()=>{if(sk){S={rev:s.rev,turn:s.turn,skill:null,step:0,p:{}};}else{S.skill=ch;S.step=0;S.p={};ADB.snd.play('skill');}ctx.refresh();}},sk?'スキルをやめる':`スキルを使う:${nm[0]}(マナ${s.mana[A]}/5)`)));
-    if(sk)ctl.append(h('div',{class:'banner'},SKH[ch][S.step]));
-    else ctl.append(h('div',{class:'mut center'},`${nm[1]}`+(can?'':'(マナが5たまると使えます。ゴールに石が入るたびマナ+1)')));
+    if(sk)ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1],SKH[ch].map((x,i)=>(i===S.step?'▶ ':'')+x)));
+    else ctl.append(ADB.ui.kit.skillNote(nm[0],nm[1]+(can?'':'(マナが5たまると使えます。ゴールに石が入るたびマナ+1)')));
   }
   if(s.wall)ctl.append(h('div',{class:'mut'},'赤枠の穴は防壁:相手の配布が入れません'));
   if(R.bonusOn(s))ctl.append(h('div',{class:'mut center'},'ミラーボーナス:最後の石が自陣の穴に止まり、上下の穴の石数が同じなら加点。空の穴に止まって対面に3個以上あれば捕獲ボーナス(石は残ります。くわしくは ⓘ)'));

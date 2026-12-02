@@ -23,11 +23,14 @@ K.mouseFollow={get:()=>!!store.get('mouseFollow',false),set:v=>store.set('mouseF
 // ---------- (a) skill dock ----------
 // o: {char, game, state:'ready'|'used'|'cooling'|'disabled', cd:0..1 (remaining fraction while cooling), key:'Space' (hint), label, onClick}
 // returns {el, btn, set(patch)}.  Put `el` right under the board of the player who owns the skill (centred); the dock is a normal block, not fixed.
+// the skill explanation: its own labelled box so it cannot be mistaken for ordinary text. skillNote(name, text, [steps...])
+K.skillNote=function(name,text,steps,cls){return h('div',{class:'skillnote '+(cls||'')},h('div',{class:'sn-h'},h('span',{class:'sn-ic','aria-hidden':'true'},'💡'),h('b',null,'スキルの説明'),name?h('span',{class:'sn-nm'},'「'+name+'」'):null),
+  text?h('div',{class:'sn-t'},text):null,steps&&steps.length?h('ol',{class:'sn-s'},steps.map(x=>h('li',null,x))):null);};
 K.skillDock=function(o){
   const sk=ADB.skillOf(o.char,o.game);
   const name=h('span',{class:'ks-name'},o.label||sk[0]),st=h('span',{class:'ks-state'}),key=h('span',{class:'ks-key'},o.key?keyName(o.key):'');
   const btn=h('button',{type:'button',class:'kit-skill','aria-label':'スキル:'+sk[0],onclick:()=>{if(btn.disabled)return;o.onClick&&o.onClick();}},name,st,key);
-  const desc=h('div',{class:'kit-skill-desc'},sk[1]);
+  const desc=K.skillNote(sk[0],sk[1],null,'kit-skill-desc');
   const el=h('div',{class:'kit-dock'},btn,desc);
   const TXT={ready:'使える',used:'使用済み',cooling:'冷却中',disabled:'今は使えません'};
   const set=p=>{Object.assign(o,p);const s=o.state||'ready';el.dataset.state=s;btn.disabled=s!=='ready';st.textContent=TXT[s]||'';

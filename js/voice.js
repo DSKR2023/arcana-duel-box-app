@@ -29,10 +29,10 @@ const freq=()=>{const f=store.get('voiceFreq','normal');return['many','normal','
 V.settings=()=>({on:on(),vol:vol(),freq:freq(),title:store.get('voiceTitle',true)!==false});
 const audible=()=>on()&&!ADB.snd.muted&&vol()>0;
 // ---------- playback ----------
-const active=new Set();let curPr=0,lastEnd=0;const recent=[];
+const active=new Set();let curPr=0,lastEnd=0,stopGen=0;const recent=[];
 const GAP={many:1200,normal:3200,few:6500,title:6500};
 function effVol(){return ADB.snd.muted?0:vol();}
-V.stop=function(){for(const a of [...active]){try{a.pause();}catch(e){}a._done&&a._done(true);}active.clear();curPr=0;};
+V.stop=function(){stopGen++;for(const a of [...active]){try{a.pause();}catch(e){}a._done&&a._done(true);}active.clear();curPr=0;};
 V.sync=function(){if(!audible())V.stop();else active.forEach(a=>{a.volume=effVol();});};   // called when mute / volume changes
 function playOne(it,o){return new Promise(res=>{
   const a=new Audio('voice/'+it.f);a.preload='auto';a.volume=effVol();let fin=false;
@@ -52,9 +52,9 @@ function say(items,o){o=o||{};if(!audible()||!items||!items.length)return false;
   const pr=o.pr||1;
   if(active.size){if(pr>curPr||o.replace)V.stop();else return false;}
   else if(pr<2&&Date.now()-lastEnd<GAP[freq()]&&!o.ignoreGap)return false;   // quiet chatter keeps a minimum gap; important lines (start, skill, result, title) don't wait
-  curPr=pr;
+  curPr=pr;const g0=stopGen;   // a sequence of lines must not go on talking after somebody called stop() (it used to start the next line over the new one)
   if(o.mode==='all'){items.forEach(it=>{remember(it);playOne(it,o);});return true;}
-  if(o.mode==='seq'){(async()=>{for(const it of items){if(!audible())break;remember(it);const ok=await playOne(it,o);if(ok===false&&!active.size&&!audible())break;await new Promise(r=>setTimeout(r,o.gap==null?180:o.gap));}})();return true;}
+  if(o.mode==='seq'){(async()=>{for(const it of items){if(!audible()||g0!==stopGen)break;remember(it);const ok=await playOne(it,o);if(g0!==stopGen||(ok===false&&!active.size&&!audible()))break;await new Promise(r=>setTimeout(r,o.gap==null?180:o.gap));if(g0!==stopGen)break;}})();return true;}
   const it=rnd(noRepeat(items));remember(it);playOne(it,o);return true;}
 V.say=say;
 // ---------- the title call lottery ----------

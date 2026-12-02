@@ -3,8 +3,8 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.013';
-ADB.BUILD = 13;
+ADB.VERSION = '0.0.014';
+ADB.BUILD = 14;
 // Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
 // Change it here (and tools/site_config.json) if the site moves.
 ADB.SITE = 'https://arcana-duel-box.vercel.app/play/';
@@ -98,6 +98,11 @@ ADB.store = {
 // time rule shared by turn-based games
 // CPU strength: 1 (beginner) .. 10 (strongest). Old string levels are still understood.
 ADB.lv=d=>{const n=typeof d==='number'?d:({easy:2,normal:5,hard:9}[d]||5);return Math.max(1,Math.min(10,Math.round(n)));};
+// strength actually used by the CPU = shown level + a per-game boost (the games' AIs were measured: some were too easy at the middle levels). Only cpu opponents; the level the player picked is still what is shown.
+// Lv.1-3 (beginners) stay as they are; Lv.4-9 run one level stronger than shown (the middle levels were too easy); Lv.10 is already the maximum.
+// connect's AI was rewritten on its own (deeper search, tactics), so it gets no extra level.
+ADB.AI_BOOST={connect:0};   // per game: extra levels (replaces the default +1 when the game is listed)
+ADB.effLevel=(g,lv)=>{lv=ADB.lv(lv);const b=ADB.AI_BOOST&&ADB.AI_BOOST[g]!=null?ADB.AI_BOOST[g]:(lv>=4&&lv<=9?1:0);return Math.max(1,Math.min(10,lv+b));};
 ADB.LEVELS=[
  {n:1,name:'はじめて',tag:'初めて遊ぶ人向け',desc:'ほとんど考えずに動きます。ミスがとても多いので、ルールを覚えたい人向けです。'},
  {n:2,name:'かんたん',tag:'初心者向け',desc:'ときどき良い手を打ちますが、大きなミスもよくします。'},

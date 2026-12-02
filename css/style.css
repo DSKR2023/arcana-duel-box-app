@@ -292,3 +292,10 @@ button,.btn,[role=button]{touch-action:manipulation}
   .mclk{display:inline-flex;gap:10px;font-size:13px}.mclk .clock{font-size:16px}.mclk .mc0{color:var(--p0)}.mclk .mc1{color:var(--p1)}
   .mclk .clock.low{color:var(--bad)}
 }
+
+/* end-of-game banner: the reason line */
+.gameend{flex-direction:column;gap:14px}
+.gameend small{max-width:min(90vw,860px);text-align:center;font-size:clamp(14px,2.2vw,22px);font-weight:700;color:#fff;background:#0009;border:1px solid #c9a24a88;border-radius:12px;padding:8px 16px;line-height:1.5;animation:gepop .9s .15s cubic-bezier(.2,1.4,.4,1) both}
+
+/* language button */
+.langbtn.langtop{position:fixed;top:10px;left:10px;z-index:40}

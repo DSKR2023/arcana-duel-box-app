@@ -21,3 +21,8 @@
 .pvtop{display:flex;align-items:center;gap:8px;font-size:13px}.pvtop img{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:50% 8%;border:1px solid #3b4a6b}
 .pvvs{color:var(--gold2);font-weight:800}.pvchip{margin-left:auto;font-size:12px;border:1px solid var(--gold2);border-radius:999px;padding:2px 9px;color:var(--gold2)}
 .pvstage{max-height:300px;overflow:hidden}.pvcap{text-align:center;font-size:13px;color:var(--tx2)}
+
+/* rules window during a game */
+.rulesmodal .box{max-width:min(760px,96vw);max-height:92vh;overflow:auto}
+.rulesbox .slides{min-height:260px}
+.rulesbtn{margin-left:6px}

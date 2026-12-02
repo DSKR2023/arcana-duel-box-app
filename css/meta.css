@@ -40,3 +40,13 @@
 .badge.lock{background:#3a2a12;border-color:#c9a24a;color:#ffe08a}
 .ruleshort{font-size:13px;line-height:1.7;max-height:34vh;overflow:auto;padding:8px 10px;border-radius:10px;background:#0b1326;border:1px solid var(--line)}
 @media(max-width:480px){.achlist{grid-template-columns:1fr}.vsbanner img{width:96px;height:120px}}
+
+/* level rewards */
+.lvrw summary{cursor:pointer;list-style:none}.lvrw summary::-webkit-details-marker{display:none}
+.lvlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px;margin-top:6px}
+.lvrow{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:#0f182c;opacity:.78;flex-wrap:wrap}
+.lvrow.got{opacity:1;border-color:#3f9d70}
+.lvrow.next{opacity:1;border-color:var(--gold);background:linear-gradient(160deg,#241f12,#101a2e);box-shadow:0 0 0 1px #c9a24a55}
+.lvrow .lvn{min-width:46px;color:var(--gold2)}.lvrow .lvt{flex:1 1 120px}.lvrow .lvs{font-size:12px}
+.newgames .ng{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;border:1px solid var(--gold);background:linear-gradient(160deg,#241f12,#101a2e)}
+.newgames .ng b{font-size:16px}.newgames .ng .pv{width:54px;flex:none}

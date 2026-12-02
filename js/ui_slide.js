@@ -53,7 +53,7 @@ function makeBoard(s,seat,o){
         if(s.ice.includes(id)){const left=b.ice[id];const ce=t.querySelector('.tc');const txt=gone?'':left===0?'⌂':'●'.repeat(Math.max(0,left||0));if(ce&&ce.textContent!==txt)ce.textContent=txt;}}
       const pl=ADB.mods.slide.placed(s,b);pgFill.style.width=(100*pl/s.gids.length)+'%';pgTxt.textContent=`${pl}/${s.gids.length}`;
       const gl=s.gear.some(g=>!b.lk.includes(g)&&!b.gone.includes(g));
-      sub.textContent=`${b.mv}手`+(gl?` ・ 歯車が動くまで あと${4-(b.gm%4)}手`:'')+(b.done?' ・ 完成!':'');
+      sub.textContent=`${b.mv}手`+(gl?` ・ 歯車が動くまで あと${4-(b.gm%4)}手`:'')+(b.gone.length?` ・ ❄溶けたタイル ${b.gone.slice().sort((x,y)=>x-y).join('・')}(穴が増え、置いた扱いになります)`:'')+(b.done?' ・ 完成!':'');
       root.classList.toggle('done',!!b.done);
     },
     cellEl:i=>cells[i],tileEl:id=>tiles[id]};

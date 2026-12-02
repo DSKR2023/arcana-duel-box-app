@@ -236,12 +236,12 @@ const aiCore=function(s,d){
     if(dd<=0)return E.eval(st,me);
     if(Date.now()>deadline)throw ADB.TIMEUP;
     const mx=st.turn===me;let best=mx?-1e9:1e9;
-    for(const a of E.allActions(st,false)){const r=E.apply(st,a);if(r.err)continue;const v=sc(r.s,r.s.turn===st.turn?dd:dd-1,al,be);
+    for(const a of E.allActions(st,false)){const r=E.apply(st,a);if(r.err)continue;const v=sc(r.s,(r.s.turn===st.turn&&a.t!=='pass')?dd:dd-1,al,be);   // a pass always costs depth (Sion with an unused slide + a side with no stone to place: the pass left the position unchanged = endless recursion / stack overflow)
       if(mx){best=Math.max(best,v);al=Math.max(al,v);}else{best=Math.min(best,v);be=Math.min(be,v);}if(be<=al)break;}
     return best;};
   const cand=E.allActions(s,lv>=4);let bv=-1e9;
   const best=ADB.deepen(cand,depth,lim,(a,dd,dl,alpha)=>{deadline=dl;const r=E.apply(s,a);if(r.err)return -1e9;
-    let v=sc(r.s,r.s.turn===me?dd:dd-1,noise?-1e9:alpha,1e9);
+    let v=sc(r.s,(r.s.turn===me&&a.t!=='pass')?dd:dd-1,noise?-1e9:alpha,1e9);
     if(a.sp)v-=6;if(a.sp==='a'){const x=a.pos%s.n,y=(a.pos/s.n)|0;if(W(s.n,x,y)>=40)v+=30;}
     v+=Math.random()*(noise+0.5);bv=Math.max(bv,v);return v;});
   if(lv>=4&&s.sk[me]){

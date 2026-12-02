@@ -193,7 +193,7 @@ M.ai=(s,level,ctx)=>{
   const seat=ctx.seat,tier=ctx.tier,rnd=ctx.rnd||Math.random,mem=ctx.mem||{},R=s.rules,c=s.chars[seat];
   const S={st:s.st,num:s.num,left:s.left,sens:s.sens[seat],scan:s.scan[seat],shifts:s.shifts};
   S.sensOpp=s.sens[1-seat];
-  const A=analyse(S,{limit:tier==='normal'?900:60000});let p=A.p;
+  const A=analyse(S,{limit:tier==='normal'?20000:60000});let p=A.p;
   const closed=[];for(let i=0;i<NC;i++)if(s.st[i]===0)closed.push(i);
   if(!closed.length)return null;
   // EASY misreads the board a little (noisy probabilities)
@@ -220,7 +220,7 @@ M.ai=(s,level,ctx)=>{
     const known=closed.some(i=>p[i]<1e-9&&pb[i]>=1e-9&&NB[i].some(j=>s.st[j]!==0));
     const open=closed.some(i=>pb[i]>.05&&pb[i]<.6&&NB[i].some(j=>s.st[j]!==0));
     mem.did.sen=1;
-    if(!known&&open&&rnd()<ADB.cpuParam(level,{easy:.08,normal:[.12,.22],hard:.6})){const i=bestSensorCell(S,A);if(i>=0)return{t:'sensor',i};}}
+    if(!known&&open&&rnd()<ADB.cpuParam(level,{easy:.08,normal:[.2,.45],hard:.6})){const i=bestSensorCell(S,A);if(i>=0)return{t:'sensor',i};}}
   // ---- the open ----
   let cand;
   const fallback=()=>{const m=Math.min(...closed.map(i=>p[i]));return closed.filter(i=>p[i]<=m+.05);};
@@ -232,8 +232,8 @@ M.ai=(s,level,ctx)=>{
   const pub=R.bold?analyse(publicInfo(s),{limit:60000}).p:null;
   const shield=c==='sion'&&s.sk[seat];
   const ev=i=>{const q=p[i],gain=pub&&pub[i]>=1e-9&&touchesOpen(s,i)?2:1;return(1-q)*gain-q*(shield?.6:3);};
-  const noise=ADB.cpuParam(level,{normal:[1.1,.6],hard:.01});
-  if(tier==='normal'&&rnd()<ADB.cpuParam(level,{normal:[.5,.25]})){cand=closed.filter(i=>p[i]<=.28);if(!cand.length)cand=fallback();return{t:'open',i:cand[Math.floor(rnd()*cand.length)]};}
+  const noise=ADB.cpuParam(level,{normal:[.9,.15],hard:.01});
+  if(tier==='normal'&&rnd()<ADB.cpuParam(level,{normal:[.28,.03]})){cand=closed.filter(i=>p[i]<=.28);if(!cand.length)cand=fallback();return{t:'open',i:cand[Math.floor(rnd()*cand.length)]};}
   let bi=closed[0],bv=-1e9;
   for(const i of closed){
     const sure=p[i]<1e-9;
