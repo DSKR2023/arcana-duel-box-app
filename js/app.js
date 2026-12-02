@@ -186,7 +186,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
   const can=!guest&&connected;
   const total=ADB.ALL_GAME_IDS.reduce((a,g)=>{const st=stOf(r,g);return[a[0]+st.w[0],a[1]+st.w[1],a[2]+st.d];},[0,0,0]);
   const ids=ADB.GAME_IDS;const tabsOn=ids.length>4;
-  const tabOf=t=>ids.filter(g=>t==='all'||(t==='classic'?GD(g).classic:GD(g).genre===t));
+  const tabOf=t=>ids.filter(g=>t==='all'||(t==='classic'?GD(g).classic:GD(g).genre===t)).map((g,i)=>({g,i,o:ADB.meta.isOpen(g)?0:1})).sort((a,b)=>a.o-b.o||a.i-b.i).map(x=>x.g);   // unlocked games first, locked ones after them (otherwise the original order)
   if(!tabsOn||!tabOf(app.lobbyTab||'all').length)app.lobbyTab='all';
   const tab=app.lobbyTab||'all';const shown=tabOf(tab);
   let sel=app.lobbySel&&shown.includes(app.lobbySel)?app.lobbySel:shown[0];app.lobbySel=sel;
