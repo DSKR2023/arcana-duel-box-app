@@ -217,7 +217,7 @@ M.screen=function(o){
     for(const g of gl){const lv=M.UNLOCK_LV[g],got=D.free.includes(g);
       rows.push(h('div',{class:'lvrow'+(got?' got':'')+(g===nxt?' next':'')},h('b',{class:'lvn'},'Lv.'+lv),h('span',{class:'lvt'},'🎮 '+gname(g)),
         h('span',{class:'lvs mut'},got?'✅ '+(M.SRC[D.src[g]]||'解放済み'):g===nxt?`次の報酬(あと XP ${Math.max(0,lvXp(lv)-D.xp)})`:'🔒 未解放')));}
-    const ttl=TITLES.filter(([lv])=>lv>1).map(([lv,n])=>h('div',{class:'lvrow'+(L.level>=lv?' got':'')},h('b',{class:'lvn'},'Lv.'+lv),h('span',{class:'lvt'},'🏷 称号「'+n+'」'),h('span',{class:'lvs mut'},L.level>=lv?'✅ 獲得済み':'🔒')));
+    const ttl=TITLES.filter(([lv])=>lv>1).map(([lv,n])=>h('div',{class:'lvrow'+(L.level>=lv?' got':'')},h('b',{class:'lvn'},'Lv.'+lv),h('span',{class:'lvt'},'🏷 称号「',h('span',null,n),'」'),h('span',{class:'lvs mut'},L.level>=lv?'✅ 獲得済み':'🔒')));
     return h('details',{class:'card col lvrw',open:true},h('summary',null,h('b',null,'🎁 レベルごとの報酬'),h('span',{class:'mut'},'  (レベルが上がるとミニゲームが解放されます。ストーリー/オンラインで勝って解放することもできます)')),
       h('div',{class:'lvlist'},rows),h('div',{class:'mut',style:{marginTop:'6px'}},'称号'),h('div',{class:'lvlist'},ttl));};
   const draw=()=>{box.replaceChildren();

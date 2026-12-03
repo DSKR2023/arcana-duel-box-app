@@ -26,3 +26,14 @@
 .rulesmodal .box{max-width:min(760px,96vw);max-height:92vh;overflow:auto}
 .rulesbox .slides{min-height:260px}
 .rulesbtn{margin-left:6px}
+
+/* turn-game header on phones: a fixed 3-row grid (title / clocks + rules + pause / turn message). A long or short turn message
+   ("石を配っています…", "あなたの番:…", "CPU の番…") can no longer re-wrap the row and move the rules / pause buttons. */
+@media(max-width:760px){
+  .play .center-col>.row.topline{display:grid;grid-template-columns:1fr auto auto;grid-template-areas:"ttl ttl ttl" "clk rul pau" "ban ban ban";gap:4px 6px;align-items:center;justify-items:center}
+  .topline .ttl{grid-area:ttl;display:block;text-align:center}.topline .ttl .mut{margin-left:8px}
+  .topline .mclk{grid-area:clk;justify-self:start}
+  .topline .rulesbtn{grid-area:rul;margin:0}.topline .pausebtn{grid-area:pau;margin:0}
+  .topline .banner{grid-area:ban;box-sizing:border-box;width:100%;min-height:2.9em;display:flex;align-items:center;justify-content:center;overflow:hidden;line-height:1.3;padding:3px 10px;font-size:12px}
+}
+@media(min-width:761px){.topline .ttl{display:contents}}

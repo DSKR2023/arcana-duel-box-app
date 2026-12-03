@@ -3,8 +3,8 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.015';
-ADB.BUILD = 15;
+ADB.VERSION = '0.0.016';
+ADB.BUILD = 16;
 // Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
 // Change it here (and tools/site_config.json) if the site moves.
 ADB.SITE = 'https://arcana-duel-box.vercel.app/play/';

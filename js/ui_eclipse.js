@@ -4,6 +4,7 @@ let S={rev:-1,turn:-1,sp:null,mode:null,from:null};
 let Pv={rev:-1,o:null,diff:null};
 function diffOf(s){if(Pv.rev!==s.rev){Pv.diff=(Pv.o&&Pv.o.length===s.o.length&&s.rev>Pv.rev)?s.o.map((v,i)=>Pv.o[i]===v?0:(Pv.o[i]===-1?1:(v===-1||v===2?0:2))):s.o.map(()=>0);Pv.o=s.o.slice();Pv.rev=s.rev;}return Pv.diff;}
 U.setup=(r,ed,on)=>h('div',null,ADB.seg('盤面サイズ',[6,7,8,9,10,11,12].map(v=>({v,t:v+'×'+v})),r.n,v=>on({n:v}),ed),
+  r.n>=11?h('div',{class:'mut'},'この盤面サイズでは、全体の5分制限はありません(それぞれの持ち時間だけで進みます)。'):null,
   ADB.tog('爆弾',r.bomb,v=>on({bomb:v}),ed),ADB.tog('アンカー',r.anchor,v=>on({anchor:v}),ed),ADB.tog('ゴースト',r.ghost,v=>on({ghost:v}),ed),ADB.tog('固有スキル',r.skills,v=>on({skills:v}),ed));
 U.summary=r=>`${r.n}×${r.n} / 爆弾${r.bomb?'○':'×'}アンカー${r.anchor?'○':'×'}ゴースト${r.ghost?'○':'×'} / スキル${r.skills?'ON':'OFF'}`;
 U.hud=(s,seat)=>{const c=E.counts(s);const sp=s.sp[seat];return{mana:null,lines:[`${c[seat]}個`,`特殊${sp.b+sp.a+sp.g}${s.rules.skills?' / スキル'+s.sk[seat]:''}`]};};

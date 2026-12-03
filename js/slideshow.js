@@ -1,6 +1,8 @@
 // ===== ADB.slideshow(gameId) : the auto-advancing "how it plays" slides shown under the game list =====
 // Sources, in order:
 //   1. images listed in assets/slides/manifest.js :  window.ADB_SLIDES = { gameId: [ {src:'assets/slides/mines_1.webp', cap:'caption'}, ... ] }
+//   (a game that has pictures shows ONLY the pictures: real game screens are easier to understand than text. The text panels below are the fallback
+//    for a game without pictures, or when none of its pictures can be loaded)
 //   2. text-only panels from ADB.GAMES[id].slides = [ {glyph:'🔥', head:'heading', cap:'one or two sentences'}, ... ]  (3-4 steps)
 //   3. text-only panels generated from ADB.GAMES[id].howto (the how-to lines)
 // Auto-advances every 7 s (text steps) / 4.5 s (pictures); pauses while the pointer is over it / it has focus / it was just touched; dots + prev/next + a play/pause button.
@@ -17,10 +19,10 @@ function textSlides(id){
   const lines=(def.howto||[]).map(t=>String(t).replace(/^[・\s]+/,'')).filter(Boolean);
   if(lines.length)return lines.slice(0,4).map((t,i)=>({glyph:def.glyph||'✦',head:i===0?def.name:'ポイント '+i,cap:t,step:i+1}));
   return[{glyph:def.glyph||'✦',head:def.name||id,cap:def.desc||'',step:1}];}
-function slidesOf(id){                 // the step-by-step text panels first, then the pictures (a picture never replaces the explanation)
+function textOnly(id){const text=textSlides(id);text.forEach(s=>{s.of=text.length;});return text;}
+function slidesOf(id){                 // real-screen pictures first (and only); text panels when there are no pictures
   const imgs=((G.ADB_SLIDES&&G.ADB_SLIDES[id])||[]).filter(s=>s&&s.src).map(s=>({img:s.src,cap:s.cap||''}));
-  const text=textSlides(id);text.forEach(s=>{s.of=text.length;});
-  return text.concat(imgs);}
+  return imgs.length?imgs:textOnly(id);}
 ADB.slideshow=function(id){
   const def=ADB.GAMES[id]||{};let list=slidesOf(id);let cur=0,timer=null,hold=false,holdUntil=0,manual=false,playing=!reduced();
   const color=def.color||GENRE_COLOR[def.genre]||'#c9a24a';
@@ -31,7 +33,7 @@ ADB.slideshow=function(id){
   const panels=[];
   function build(){stage.replaceChildren();panels.length=0;dots.replaceChildren();
     list.forEach((s,i)=>{let p;
-      if(s.img){p=h('img',{class:'sl-img',src:s.img,alt:s.cap||'',loading:i===0?'eager':'lazy',draggable:'false',onerror:()=>{list=list.filter(x=>x!==s);cur=0;build();}});
+      if(s.img){p=h('img',{class:'sl-img',src:s.img,alt:s.cap||'',loading:i===0?'eager':'lazy',draggable:'false',onerror:()=>{list=list.filter(x=>x!==s);if(!list.length)list=textOnly(id);cur=0;build();}});
         p.__capEl=s.cap?h('div',{class:'sl-icap',style:{display:'none'}},s.cap):null;panels.push(p);stage.append(p);if(p.__capEl)stage.append(p.__capEl);}
       else{p=h('div',{class:'sl-panel'},h('div',{class:'sl-step'},`STEP ${s.step||i+1} / ${s.of||list.length}`),s.glyph?h('div',{class:'sl-glyph','aria-hidden':'true'},s.glyph):null,h('div',{class:'sl-head'},s.head||''),h('div',{class:'sl-cap'},s.cap||''));panels.push(p);stage.append(p);}
       dots.append(h('i',{role:'button',tabindex:'0','aria-label':`${i+1}枚目へ`,onclick:()=>go(i,true),onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(i,true);}}}));});

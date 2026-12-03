@@ -65,6 +65,7 @@ ADB.registerGame({
   mod:{...engine...}, ui:{...ui...},    // sections 2 / 3
   rules:[{k:'size',label:'盤面',type:'seg',options:[[4,'4×4'],[5,'5×5']],def:4},{k:'skills',label:'固有スキル',type:'tog',def:true}],
   normalizeRules:r=>{...},              // optional: fix inconsistent rules after each change (e.g. L<=n)
+  noTimeCap:rules=>boolean,             // optional (turn games): true = no overall 5-minute cap for these rules (only the players' own clocks). Use it for the biggest two sizes of a game with a changeable board (eclipse 11/12, astral 5/6, rune 9/10 pockets)
   levelHint:'ミスの確率と…',            // text under the CPU-level picker
   howto:['1行目…','・…'],               // array of strings: the 遊び方 screen. FINAL text, Japanese
   slides:[{glyph:'💣',head:'見出し',cap:'1〜2文の説明'}, ...3-4],   // slideshow captions (section 7)

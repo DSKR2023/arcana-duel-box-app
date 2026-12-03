@@ -2,6 +2,7 @@
 const ADB=G.ADB,h=ADB.h,A_=ADB.astral;const U=ADB.ui.astral=ADB.ui.astral_cross={};
 let S={rev:-1,turn:-1,sp:null,mode:null,sel:[],dirFor:null};
 U.setup=(r,ed,on)=>h('div',null,ADB.seg('盤面サイズ',[3,4,5,6].map(v=>({v,t:v+'×'+v})),r.n,v=>on({n:v,L:Math.min(r.L,v)}),ed),
+  r.n>=5?h('div',{class:'mut'},'この盤面サイズでは、全体の5分制限はありません(それぞれの持ち時間だけで進みます)。'):null,
   ADB.seg('勝利ライン',[3,4,5].filter(v=>v<=r.n),r.L,v=>on({L:v}),ed),ADB.tog('寿命ルール',r.life,v=>on({life:v}),ed),
   ADB.tog('鍵(アンカー)',r.anchor,v=>on({anchor:v}),ed),ADB.tog('矢印(プッシュ)',r.push,v=>on({push:v}),ed),ADB.tog('幻影(ファントム)',r.phantom,v=>on({phantom:v}),ed),ADB.tog('罠(封印)',r.trap,v=>on({trap:v}),ed),ADB.tog('固有スキル',r.skills,v=>on({skills:v}),ed));
 U.summary=r=>`${r.n}×${r.n}・${r.L}目 / 寿命${r.life?'ON':'OFF'} / 特殊:${[r.anchor&&'鍵',r.push&&'矢印',r.phantom&&'幻影',r.trap&&'罠'].filter(Boolean).join('')||'なし'} / スキル${r.skills?'ON':'OFF'}`;

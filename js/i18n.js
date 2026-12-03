@@ -23,7 +23,7 @@ function build(){
     if(/\{\d+\}/.test(k)){
       const parts=k.split(/\{(\d+)\}/);let re='^';const order=[];
       // a template with (almost) no fixed text of its own ("{0}手") may only stand for numbers; otherwise it would swallow any sentence that contains that one character
-      const lit=k.replace(/\{\d+\}/g,'').length,cap=lit<3?'(-?[\\d.,]+)':'([\\s\\S]+?)';
+      const lit=k.replace(/\{\d+\}/g,'').length,cap=lit<3?'(-?[\\d.,]+)':(lit<6?'([\\s\\S]+?)':'([\\s\\S]*?)');
       for(let i=0;i<parts.length;i++){if(i%2===0)re+=esc(parts[i]);else{re+=cap;order.push(+parts[i]);}}
       try{tpl.push({re:new RegExp(re+'$'),order,v,len:k.replace(/\{\d+\}/g,'').length,k});}catch(e){}
     }else{exact.set(k,v);if(JA.test(k)&&(k.length>=3||FORCE.has(k)||(k.length===2&&/^[゠-ヿ]+$/.test(k)))&&!/^[぀-ゟ]+$/.test(k)){phrs.push(k);phrMap.set(k,v);}}}   /* only phrases of 4+ characters are searched inside other strings (short words would corrupt unrelated text) */
@@ -36,19 +36,73 @@ const CNT_RE=new RegExp('([0-9])('+CNT.map(c=>c[0]).join('|')+')','g'),CNT_MAP=n
 function tr1(s){
   let r=exact.get(s);if(r!=null)return r;
   const m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);
-  if(m[2]&&(m[1]||m[3])&&m[2]!==s){r=tr1(m[2]);if(r!==m[2])return m[1]+r+m[3];}
+  if(m[2]&&(m[1]||m[3])&&m[2]!==s){r=tr1(m[2]);if(r!==m[2]&&!JAL.test(r))return m[1]+r+m[3];}   // (only when it is translated completely: a half-translated string must still get its chance with the blanks)
   for(const t of tpl){const x=t.re.exec(s);if(x){let out=t.v;t.order.forEach((idx,i)=>{out=out.split('{'+idx+'}').join(tr(x[i+1]));});return out;}}
   let o=s;if(phrRe){phrRe.lastIndex=0;o=s.replace(phrRe,k=>phrMap.get(k)||k);}
   o=o.replace(/第([0-9]+)手/g,'Move $1').replace(/第([0-9]+)回戦/g,'Round $1').replace(/第([0-9]+)試合/g,'Game $1');
   o=o.replace(CNT_RE,(x,d,c)=>d+CNT_MAP.get(c));
+  // Strings the game builds from several parts ("穴8の6個を配布(得点 1-0)") match no whole-sentence entry. If Japanese is still left, try again piece by piece
+  // (split at brackets / commas / dashes) and keep that result when it leaves less Japanese behind.
+  if(JAL.test(o)){const sg=segmented(s);if(sg!=null&&jaCount(sg)<jaCount(o))o=sg;}
+  // list dots written the English way where they now sit between English words: "…bombs• Skill ×0" -> "…bombs · Skill ×0", "・P: …" -> "• P: …"
+  o=o.replace(/^(\s*)・\s*/,'$1• ').replace(/([A-Za-z0-9)%])\s*[・•]\s*/g,'$1 · ').replace(/\s*・\s*([A-Za-z0-9(])/g,' · $1');
   return o;}
+const JAL=/[ぁ-ゖァ-ヺー㐀-鿿]/,JAG=/[ぁ-ゖァ-ヺー㐀-鿿]/g;
+const jaCount=x=>(x.match(JAG)||[]).length;
+let segDepth=0;
+function fmtSep(p){const t=p.trim();                      // the separators, written the English way
+  if(t==='('||t==='（')return' (';if(t===')'||t==='）')return')'+(/^\s/.test(p)?' ':'');
+  if(t==='、')return', ';if(t===','||t===';')return t+' ';
+  if(t==='：'||t===':')return': ';if(t==='/')return' / ';if(t==='→')return' → ';if(t==='・')return' · ';if(t==='—')return' — ';return p;}
+const SEP_START=/\s*→\s*|\s+—\s+|\s+\/\s+|\s*[(（、,;：:・]\s*/g;       // where a new piece of a long, game-built string may begin / end
+function lookupFull(c){let r=exact.get(c);if(r!=null)return r;                // whole piece (with its leading / trailing separator) known?
+  for(const t of tpl){const x=t.re.exec(c);if(x){let out=t.v;t.order.forEach((idx,i)=>{out=out.split('{'+idx+'}').join(tr(x[i+1]));});return out;}}
+  return null;}
+const PURE_SEP=/^\s*(?:→|—|\/|[(（、,;：:・])\s*$/;
+// The game builds some texts from many parts ("最後の手: 穴5の6個を配布 → ゴールに入り再行動(得点 0-1)"). The dictionary holds the parts (many with their leading " → " /
+// "・" or their trailing ": "), not the whole line. Cut the line at the separators and cover it with the LONGEST known pieces, left to right; unknown pieces fall back to
+// word-level replacement.
+function segmented(s){
+  if(segDepth)return null;
+  const bs=new Set([0]);let m;SEP_START.lastIndex=0;
+  while((m=SEP_START.exec(s))){if(m.index>0)bs.add(m.index);const e=m.index+m[0].length;if(e<s.length)bs.add(e);if(m[0].length===0)SEP_START.lastIndex++;}
+  const SP=/\s+(?=[ぁ-ゖァ-ヺ㐀-鿿])/g;while((m=SP.exec(s))){bs.add(m.index);bs.add(m.index+m[0].length);}   // a blank in front of a Japanese word may also start a known piece
+  const b=[...bs].sort((x,y)=>x-y);
+  if(b.length<2)return null;
+  const n=b.length;b.push(s.length);segDepth++;
+  try{
+    // dynamic programming over the pieces: cover the line with known chunks (a chunk = one or more neighbouring pieces) so that the least Japanese is left over
+    const memo=new Array(n+1);
+    const solve=i=>{
+      if(i>=n)return{cost:0,parts:[]};
+      if(memo[i])return memo[i];
+      let best=null;const jmax=Math.min(n,i+(n<=40?30:8)),cands=[];    // (a long summary line can be one dictionary entry of a dozen pieces)
+      if(jmax<n)cands.push(n);for(let j=jmax;j>i;j--)cands.push(j);
+      for(const j of cands){
+        const c=s.slice(b[i],b[j]);let cost,txt;
+        if(!JAL.test(c)){cost=0;txt=PURE_SEP.test(c)?fmtSep(c):c;}
+        else{const r=lookupFull(c);
+          if(r!=null&&!JAL.test(r)){cost=0;txt=r;}
+          else if(j===i+1){                                  // a single unknown piece: word-level replacement
+            const mm=i>0?/^(\s*(?:→|—|\/|[(（、,;：:・])\s*)([\s\S]*)$/.exec(c):null;
+            txt=mm?fmtSep(mm[1])+(JAL.test(mm[2])?tr1(mm[2]):mm[2]):(JAL.test(c)?tr1(c):c);cost=jaCount(txt);}
+          else continue;}
+        const rest=solve(j),total=cost+rest.cost;
+        if(best===null||total<best.cost)best={cost:total,parts:[txt].concat(rest.parts)};}
+      return memo[i]=best;};
+    const res=solve(0);if(!res)return null;
+    const out=[];for(let q of res.parts){if(out.length&&/^\s*[(（]/.test(q)&&!/\s$/.test(out[out.length-1]))q=' '+q.trim();if(out.length&&/^\s*•/.test(q))q=' · '+q.replace(/^\s*•\s*/,'');out.push(q);}
+    return out.join('');}
+  finally{segDepth--;}}
 function tr(s){
   if(lang!=='en'||typeof s!=='string'||!JA.test(s))return s;
   if(!exact)build();
   let r=cache.get(s);if(r!==undefined)return r;
   try{r=tr1(s);}catch(e){r=s;}
+  if(I.missed&&JAL.test(r))I.missed.add(s);   // (tests only: I.missed = new Set() makes every string that is still Japanese after translation get recorded)
   if(cache.size>6000)cache.clear();cache.set(s,r);return r;}
 I.t=tr;ADB.t=tr;
+I._seg=s=>{if(!exact)build();return segmented(s);};I._look=c=>{if(!exact)build();return lookupFull(c);};
 I.why=s=>{if(!exact)build();if(exact.has(s))return'exact';for(const x of tpl)if(x.re.test(s))return'tpl:'+x.k;return'phrase';};
 I.reload=()=>{exact=null;cache.clear();};   // after the dictionary file changed (tests)
 

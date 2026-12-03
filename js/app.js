@@ -226,7 +226,7 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
   const tab=app.lobbyTab||'all';const shown=tabOf(tab);
   let sel=app.lobbySel&&shown.includes(app.lobbySel)?app.lobbySel:shown[0];app.lobbySel=sel;
   const slideHolder=h('div');
-  const slideBox=g=>h('div',{class:'card slidecard'},h('div',{class:'row'},h('b',null,`「${GD(g).name}」の遊び方`),h('span',{class:'mut'},'(カードの「📖 遊び方を見る」で切り替わります。文字の説明は6秒ごと/◀▶で送れます)')),ADB.slideshow(g),
+  const slideBox=g=>h('div',{class:'card slidecard'},h('div',{class:'row'},h('b',null,`「${GD(g).name}」の遊び方`),h('span',{class:'mut'},'(カードの「📖 遊び方を見る」で切り替わります。実際の画面が自動で切り替わります/◀▶で送れます)')),ADB.slideshow(g),
     h('div',{class:'row',style:{justifyContent:'center'}},h('button',{class:'btn pri',disabled:!can||GD(g).implemented===false||!ADB.meta.isOpen(g),onclick:()=>hostSetGame(g)},ADB.meta.isOpen(g)?'このゲームで遊ぶ':ADB.meta.lockShort(g))));
   // with many games the slides sit below the cards: bring them into view when another card is picked (as little scrolling as needed)
   const showSlides=()=>{try{slideHolder.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}catch(e){}};
@@ -463,7 +463,9 @@ function matchTick(){const m=app.match;if(!m||m.s.over||app.screen!=='play')retu
   else m.wAt=Date.now();
   if(isAuth()){settle();const t=m.s.turn;if(m.clocks[t]<=0){closePause(false);if(app.rulesModal){app.rulesModal.remove();app.rulesModal=null;app.rulesOpen=false;}m.s=m.mod.forfeit(m.s,t);finishTurnGame(m.s.winner,'time');return;}
     // 5-minute cap: never cut a move / round in half (the result would be decided without the player seeing anything). Wait until the action in progress is complete (max +90 s).
-    if(Date.now()-m.startAt>=ADB.TIME.eventMax){
+    // the biggest two board sizes of a game with a changeable board (def.noTimeCap(rules)) have no overall cap: only the players' own clocks apply
+    const noCap=(()=>{try{const f=GD(m.s.g).noTimeCap;return !!(f&&f(m.s.rules));}catch(e){return false;}})();
+    if(!noCap&&Date.now()-m.startAt>=ADB.TIME.eventMax){
       if(!m.capAt){m.capAt=Date.now();if(!atRest(m.s)){try{ADB.toast('制限時間(5分)に到達しました。この手(このラウンド)が終わったら判定します');}catch(e){}}}
       if(atRest(m.s)||Date.now()-m.capAt>90000){closePause(false);finishTurnGame(m.mod.byTime(m.s),'timeup');return;}}}
   document.querySelectorAll('[data-clock]').forEach(e=>{const sd=+e.dataset.clock;let ms=m.clocks[sd]-(m.s.turn===sd&&!m.s.over?Date.now()-m.turnAt:0);if(!isAuth()&&false)ms=ms;e.textContent=ADB.fmt(ms);e.classList.toggle('low',ms<=10000);});
@@ -567,7 +569,7 @@ SCREENS.play=()=>{const r=app.room,g=r.gameId,m=app.match;let s=null,board;
   else if(g==='rune'&&A>=0){const vertL=window.innerWidth<761&&s.N>=8;const row=A===vs?(vertL?'右の列':'下の段'):(vertL?'左の列':'上の段');turnName=(whoIs(A)==='あなた'?'あなたの番':r.players[A].name+' の番')+`:${row}の光っている穴をタップ`;turnCls=' mine';}
   else{turnName=r.players[s.turn].name+' の番'+(g==='rune'&&!s.over?'…':'');if(g==='rune'&&!s.over)turnCls=' theirs';}
   const lastMove=(()=>{const hh=app.hist[app.hist.length-1];if(g!=='rune'||an||!hh||hh.seat<0||!r.players[hh.seat])return null;return `直前の手 — ${r.players[hh.seat].name}:${hh.desc}`;})();
-  const top=h('div',{class:'row',style:{justifyContent:'center'}},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`),h('span',{class:'banner'+turnCls},turnName),h('span',{class:'mclk','aria-label':'持ち時間'},[0,1].map(sd=>h('span',{class:'mc'+sd},`P${sd+1} `,h('b',{class:'clock','data-clock':sd},ADB.fmt(m?m.clocks[sd]:0))))),h('button',{class:'btn sm rulesbtn',onclick:openRules,'aria-label':'ルール'},'📖 ルール'),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
+  const top=h('div',{class:'row topline',style:{justifyContent:'center'}},h('span',{class:'ttl'},h('span',{class:'gold'},ADB.GAMES[g].name),h('span',{class:'mut'},`BO${r.bo} 第${r.gameNo}試合 (${r.series.wins[0]}-${r.series.wins[1]})`)),h('span',{class:'banner'+turnCls},turnName),h('span',{class:'mclk','aria-label':'持ち時間'},[0,1].map(sd=>h('span',{class:'mc'+sd},`P${sd+1} `,h('b',{class:'clock','data-clock':sd},ADB.fmt(m?m.clocks[sd]:0))))),h('button',{class:'btn sm rulesbtn',onclick:openRules,'aria-label':'ルール'},'📖 ルール'),h('button',{class:'btn sm pausebtn',onclick:openPause,'aria-label':'ポーズ'},'⏸ ポーズ'));
   const el=h('div',{class:'play'+(g==='rune'?' wide':'')},plate(0,sv),h('div',{class:'center-col'},top,out.el,out.ctl,h('div',{class:'logline'},an?'画面をタップすると、動きを飛ばせます':A<0&&!s.over?(isOnline()?'相手の手番です':'CPUが考えています…'):''),lastMove?h('div',{class:'lastmove'},lastMove):null),plate(1,sv));
   const coverF=ADB.hook(g,'cover');
   if(coverF&&app.mode==='local'&&!s.over&&coverF(s)&&app.coverFor!==s.turn+':'+s.rev){
@@ -705,7 +707,7 @@ function startRoulette(){if(roulBusy)return;roulBusy=true;const ids=ADB.GAME_IDS
 function sceneFor(){return app.screen==='play'&&app.room&&app.room.gameId?(GD(app.room.gameId).bgm||app.room.gameId):'menu';}
 function muteBtn(){const b=h('button',{class:'mutebtn','aria-label':'音のオン/オフ',onclick:()=>{ADB.snd.setMute(!ADB.snd.muted);b.textContent=ADB.snd.muted?'🔇':'🔊';if(!ADB.snd.muted)ADB.snd.play('click');}},ADB.snd.muted?'🔇':'🔊');return b;}
 // ---------- online ----------
-function closeNet(){app.joinRoom=null;stopQuick();if(app.net){try{app.net.h={};app.net.close();}catch(e){}}app.net=null;app.netState='none';app.netPath=null;clearTimeout(app.graceT);}
+function closeNet(){app.joinRoom=null;clearInterval(app.joinPoll);stopQuick();if(app.net){try{app.net.h={};app.net.close();}catch(e){}}app.net=null;app.netState='none';app.netPath=null;clearTimeout(app.graceT);}
 function makeNet(){closeNet();const n=new ADB.Net({
   onstate:(s)=>{app.netState=s;if(s!=='connected'){const p=document.querySelector('.netpanel');if(p){document.querySelectorAll('.netpanel').forEach(e=>e.remove());if(isOnline())document.body.append(netPanel());}}},
   onopen:()=>{stopQuick();clearTimeout(app.joinTm);ADB.snd.play('online');if(ADB.voice)ADB.voice.event('net',{kind:'ok'});app.netState='connected';if(app.connModal){app.connModal.remove();app.connModal=null;}ADB.toast('接続しました');clearTimeout(app.graceT);
@@ -715,12 +717,17 @@ function makeNet(){closeNet();const n=new ADB.Net({
   // "other networks" mode is ON by default: public STUN servers let two devices on different Wi-Fi / mobile data find each other
   // (they learn your public IP address). Turn it off in the connection screen to stay on the local network only.
   ice:ADB.Net.iceServers(store.get('stun',true)),
+  // when the direct link cannot be made (cafe / free / school / mobile Wi-Fi), game messages go through an encrypted public relay (js/mqttlink.js).
+  // It follows the "other networks" switch: with that OFF nothing leaves the local network.
+  relay:!!store.get('stun',true)&&!!store.get('relayfb',true),
+  onnote:t=>{if(app.connModal&&app.connUi&&app.netState!=='connected')app.connUi.msg.textContent=t;},
   onmessage:onNet,onclose:onLost,onfail:connFailed});app.net=n;return n;}
 function refreshNetPanel(){document.querySelectorAll('.netpanel').forEach(e=>e.remove());if(isOnline()&&['lobby','setup','result','play'].includes(app.screen))document.body.append(netPanel());}
 // the connection could not be made (not a disconnect): say what to check
 function connFailed(g){ADB.snd.play('warn');if(ADB.voice)ADB.voice.event('net',{kind:'fail'});const stunOn=store.get('stun',true);
-  const why=stunOn?(g&&g.srflx===0?'公開アドレスを取得できませんでした(STUNがブロックされているネットワークかもしれません)。':''):'「別のネットワークともつなぐ」がOFFです。違うWi-Fi・スマホ回線の相手とつなぐには、両方の端末でONにしてください。';
-  const txt='つながりませんでした。'+why+'両方の端末でこのページ/アプリを開いたまま、もう一度お試しください。会社・学校のWi-Fiやスマホ回線など、通信が制限されたネットワークでは直接つなげないことがあります(その場合は、中継サーバー(TURN)の設定が必要です)。';
+  const relayOn=stunOn&&store.get('relayfb',true);
+  const why=stunOn?(relayOn?(g&&g.relayTried?'直接も、中継サーバー経由でもつながりませんでした。':''):'「つながらないとき中継サーバーを使う」がOFFです。'):'「違うWi-Fi・スマホ回線の相手ともつなぐ」がOFFです。違うWi-Fi・スマホ回線の相手とつなぐには、両方の端末でONにしてください。';
+  const txt='つながりませんでした。'+why+'両方の端末でこのページ/アプリを開いたまま、もう一度お試しください。両方の「違うWi-Fi・スマホ回線の相手ともつなぐ」「つながらないとき中継サーバーを使う」がONか確認してください。通信がとても制限されたネットワーク(一部の会社・学校のWi-Fiなど)では、中継サーバーにもつながらないことがあります。別の回線(スマホのテザリングなど)でもお試しください。';
   if(app.connModal&&app.connUi){app.connUi.msg.textContent=txt;app.connUi.enable();}else ADB.toast('接続できませんでした。もう一度お試しください');
   // host: one answer is used up per invitation, so publish a fresh invitation under the SAME link; the guest can simply try again
   if(app.role==='host'&&app.quick){const room=app.quick.room;
@@ -766,7 +773,7 @@ function netPanel(){const st=app.netState;const cls={connected:'g',connecting:'y
   const label={none:'未接続',offer_wait:'待機中(招待コード発行済み)',answer_wait:'応答コードをホストへ返してください',connecting:'接続中…',connected:'接続済み',lost:'切断されました',failed:'接続できませんでした',closed:'未接続'}[st]||st;
   const opp=app.room&&app.room.players[app.role==='host'?1:0];
   return h('div',{class:'netpanel'},h('div',null,h('b',null,'対戦相手を接続')),h('div',null,h('span',{class:'dot '+cls}),label,st==='connected'&&app.net?` (${app.net.rtt||'-'}ms)`:''),
-    st==='connected'&&opp?h('div',{class:'mut'},`相手:${opp.name} / `+({lan:'同じネットワーク内で直接通信',internet:'インターネット越しに直接通信',relay:'中継サーバー経由'}[app.netPath]||'P2P直接通信')):null,
+    st==='connected'&&opp?h('div',{class:'mut'},`相手:${opp.name} / `+({lan:'同じネットワーク内で直接通信',internet:'インターネット越しに直接通信',relay:'中継サーバー経由(暗号化・少し遅れます)'}[app.netPath]||'P2P直接通信')):null,
     st==='connected'&&app.verWarn?h('div',{class:'banner'},`⚠ バージョン違い(相手 ${app.verWarn} / 自分 ${ADB.VERSION})`):null,
     h('div',{class:'row',style:{marginTop:'6px'}},h('button',{class:'btn sm',onclick:openConn},st==='connected'?'接続情報':'接続する'),h('button',{class:'btn sm',onclick:()=>{leaveRoom();}},'退出')));}
 function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.textContent='コピーしました';setTimeout(()=>btn.textContent=o,1500);}};
@@ -775,7 +782,7 @@ function copyText(t,btn){const done=()=>{if(btn){const o=btn.textContent;btn.tex
 const inviteLink=c=>siteBase()+'#join='+c;
 // ---- link join (relay) ----
 const siteBase=()=>isWeb()?location.origin+location.pathname:ADB.SITE;
-const roomLink=r=>siteBase()+'#j='+r;               // short: https://.../arcana-duel-box/#j=K7QM2XJ9PA
+const roomLink=r=>siteBase()+'?openExternalBrowser=1#j='+r;               // short: https://.../play/?openExternalBrowser=1#j=K7QM2XJ9PA  (LINE opens such a link in the phone's own browser)
 const appLink=r=>'arcanaduel://j/'+r;               // opens the installed exe (the browser asks "open the app?")
 function parseRoom(txt){txt=String(txt||'').trim();const m=/[#?&]j=([A-Za-z0-9]{6,16})/.exec(txt)||/arcanaduel:\/\/j\/([A-Za-z0-9]{6,16})/i.exec(txt);
   if(m)return m[1].toUpperCase();return /^[A-Za-z0-9]{6,16}$/.test(txt)?txt.toUpperCase():null;}
@@ -793,9 +800,36 @@ async function quickJoin(room,setStatus){
   const offer=await ADB.relay.latest(room,'O',9000);
   if(!offer)throw new Error('招待が見つかりません。リンクが古いか、ホストが招待を作り直したかもしれません');
   setStatus('接続の準備をしています…(数秒かかります)');
-  const n=makeNet();const ans=await n.guestJoin(offer);
+  const n=makeNet();app.joinRoom=room;                    // (makeNet closes the previous connection and clears joinRoom: set it again)
+  const ans=await n.guestJoin(offer);
   await ADB.relay.post(room,'A',ans);
-  setStatus('ホストの応答を待っています…');}
+  setStatus('ホストの応答を待っています…');
+  // Phones suspend a page that is in the background (the host was sharing the link in another app): the host then publishes a NEW offer under the same
+  // link, and the answer sent for the old one is useless. So keep looking for a newer offer and answer it too (a few minutes at most, slow polling).
+  clearInterval(app.joinPoll);let tries=0;
+  app.joinPoll=setInterval(async()=>{
+    if(app.netState==='connected'||app.joinRoom!==room||app.mode!=='online'||++tries>28){clearInterval(app.joinPoll);return;}
+    try{const o=await ADB.relay.latest(room,'O',0);
+      if(o&&o!==offer&&app.netState!=='connected'&&app.joinRoom===room){clearInterval(app.joinPoll);ADB.toast('ホストが招待を更新したので、もう一度つなぎます');quickJoin(room,setStatus).catch(()=>{});}}catch(e){}},8000);}
+// ---- in-app browsers (Discord / LINE / X ... open links in their own small browser, which is closed when you go back to the app) ----
+// Known ones are recognised by the user agent. Discord's own in-app browser looks like a normal Chrome / Safari, so it cannot be recognised:
+// that is why the page keeps working without leaving it (the link connects by itself), and the manual code exchange shows a warning.
+function inAppName(){const u=navigator.userAgent||'';if(/ArcanaDuelApp|Electron/i.test(u))return null;
+  const m=/(FBAN|FBAV|FB_IAB|Instagram|Line\/|LIAPP|Twitter|MicroMessenger|KAKAOTALK|NAVER\(inapp|Snapchat|Discord|Slack|TikTok|musical_ly|BytedanceWebview)/i.exec(u);if(m)return m[1];
+  if(/Android/.test(u)&&/; wv\)/.test(u))return'WebView';
+  const stand=navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+  if(isIOS()&&!/Safari\//.test(u)&&!stand)return'WebView';return null;}
+function openInChromeUrl(link){const m=/^https?:\/\/([^\/]+)(\/[^#]*)?(#.*)?$/.exec(link);if(!m)return null;return'intent://'+m[1]+(m[2]||'/')+(m[3]||'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(link)+';end';}
+function iabBanner(how,tab){
+  const nm=inAppName(),link=app.joinHint?roomLink(app.joinHint):siteBase();
+  const copy=h('button',{class:'btn sm',onclick:function(){copyText(link,this);}},'このページのリンクをコピー');
+  const droid=/Android/.test(navigator.userAgent)&&openInChromeUrl(link);
+  const chrome=droid?h('button',{class:'btn sm',onclick:()=>{location.href=droid;}},'Chromeで開く(Android)'):null;
+  if(nm)return h('div',{class:'banner'},h('div',null,'⚠ アプリ内ブラウザで開いている可能性があります。'),
+    h('div',{class:'mut'},'アプリ内ブラウザでは、アプリに戻るとこのページが閉じて、接続が切れることがあります。画面の「…」や共有ボタンから「ブラウザで開く」(Chrome / Safari)を選んで、開き直してください。上のボタンでリンクをコピーして、ブラウザに貼り付けてもかまいません。'),
+    h('div',{class:'row'},copy,chrome));
+  if(how==='manual'&&tab==='guest')return h('div',{class:'mut'},'応答コードをホストへ送る間も、このページを閉じないでください。Discord・LINEなどのアプリ内ブラウザで開いていると、アプリに戻ったときにこのページが閉じて、応答コードが使えなくなります。その場合は、「リンクで接続(かんたん)」を使うか、ブラウザで開き直してください(Discordは「設定 → アプリの設定 → ウェブブラウザ」で外部ブラウザを選べます)。');
+  return null;}
 // ---- manual code exchange helpers ----
 // optional TURN relay (advanced): pasted JSON is kept in this browser only (localStorage 'adb.turn') and used when a direct connection is impossible
 function turnBox(){
@@ -814,6 +848,7 @@ function pasteInto(ta){
   if(navigator.clipboard&&navigator.clipboard.readText)navigator.clipboard.readText().then(v=>{ta.value=v.trim();ta.dispatchEvent(new Event('input'));},()=>ADB.toast('貼り付けできません。入力欄を長押しして「貼り付け」を選んでください'));
   else ADB.toast('入力欄を長押しして「貼り付け」を選んでください');}
 function openConn(opt){if(!opt||opt.target)opt={};if(app.connModal){app.connModal.remove();}
+  if(opt.room)app.joinHint=opt.room;
   const box=h('div',{class:'col'});let tab=app.role||'host';let how=opt.room?'quick':opt.invite?'manual':store.get('connHow','quick');
   const selAll=e=>{try{e.target.select();}catch(x){}};
   const close=()=>{if(app.connModal){app.connModal.remove();app.connModal=null;}};
@@ -826,13 +861,16 @@ function openConn(opt){if(!opt||opt.target)opt={};if(app.connModal){app.connModa
     // connection range: LAN only (default) or internet (public STUN; both players must turn it on)
     const stun=h('input',{type:'checkbox',id:'stunck',checked:!!store.get('stun',true),onchange:e=>{store.set('stun',e.target.checked);msg.textContent='設定を変えたので、招待を作り直してください(参加側は、もう一度「参加する」)。';}});
     const stunBox=h('label',{class:'stunbox',for:'stunck'},stun,h('span',null,h('b',null,'違うWi-Fi・スマホ回線の相手ともつなぐ(標準でON)'),h('br'),'公開STUNサーバー(Google/Cloudflare)で、あなたの公開IPアドレスを調べて相手に伝えます。違うネットワークの相手とつなぐには、両方の端末でONが必要です。OFFにすると同じWi-Fi/LAN内だけになり、外部へは何も送りません。ONでも、通信が制限されたネットワーク(会社・学校・一部のスマホ回線)ではつながらないことがあります。'));
+    const relayCk=h('input',{type:'checkbox',id:'relayck',checked:!!store.get('relayfb',true),onchange:e=>{store.set('relayfb',e.target.checked);msg.textContent='設定を変えたので、招待を作り直してください(参加側は、もう一度「参加する」)。';}});
+    const relayBox=h('label',{class:'stunbox',for:'relayck'},relayCk,h('span',null,h('b',null,'つながらないとき、中継サーバー経由で通信する(標準でON)'),h('br'),'カフェ・無料Wi-Fi・学校・スマホ回線など、直接つなげないときだけ使います。公開の無料サーバー(HiveMQ / EMQX / Mosquitto)を通りますが、通信内容は暗号化され、サーバーには読めません(鍵は招待の中にだけあります)。無料の公開サーバーなので、混み合うと遅くなったり、つながらないことがあります。リアルタイムのゲームは、遅れが出ます。「違うWi-Fi・スマホ回線の相手ともつなぐ」がOFFのときは使われません。'));
+    const iab=tab==='guest'||opt.room?iabBanner(how,tab):null;if(iab)box.append(iab);
     const web=isWeb();
     if(how==='quick'){
       const more=h('details',{class:'more'},h('summary',null,'くわしい説明 / 別のネットワークとつなぐ'),
-        h('div',{class:'mut'},'リンクの受け渡しには、接続用の情報(IPアドレスを含む)だけを、公開の中継サービス(ntfy.sh)で一時的にやり取りします。ゲームの内容は端末どうしで直接通信します。'),
+        h('div',{class:'mut'},'リンクの受け渡しには、接続用の情報(IPアドレスを含む)だけを、公開の中継サービス(ntfy.sh)で一時的にやり取りします。ゲームの内容は端末どうしで直接通信します(直接つなげないときだけ、暗号化した中継サーバー経由になります)。'),
         tab==='host'?h('div',{class:'mut'},'「アプリ版用リンク」は、相手がPC版アプリ(exe)を入れているときに使います(開くとき「アプリを開きますか?」と聞かれます)。普通のリンクは、ブラウザ/インストール版でそのまま参加できます。'):null,
-        stunBox,turnBox(),
-        h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、(別ネットワークなら)両方でSTUNをON、または上の「コードを手で渡す」方式をお試しください。すべての回線での接続は保証されません。'));
+        stunBox,relayBox,turnBox(),
+        h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、両方で「違うWi-Fi・スマホ回線の相手ともつなぐ」と「中継サーバー」をON、または上の「コードを手で渡す」方式をお試しください。すべての回線での接続は保証されません。'));
       box.append(h('div',{class:'mut'},tab==='host'?'リンクを相手に送るだけでつながります。':'招待リンクを開くだけでつながります(開いていれば自動で参加します)。'));
       if(tab==='host'){
         const out=h('input',{type:'text',readonly:true,placeholder:'ここに招待リンクが表示されます',onclick:selAll,style:{display:app.quick?'':'none'}});
@@ -857,7 +895,7 @@ function openConn(opt){if(!opt||opt.target)opt={};if(app.connModal){app.connModa
         if(opt.room){inp.value=opt.room;opt.room=null;msg.textContent='招待リンクを開きました。自動で参加します…';setTimeout(()=>go_.click(),80);}
       }
     }else{
-      box.append(h('div',{class:'mut'},'サーバーを使わず、2台の端末でコードを交換して直接つなぎます。コードは信頼できる相手とだけ共有してください。'),stunBox);
+      box.append(h('div',{class:'mut'},'コードの受け渡しにサーバーは使いません。コードは信頼できる相手とだけ共有してください(直接つなげないときだけ、コードの中の鍵で暗号化した中継サーバー経由になります)。'),stunBox,relayBox);
       if(tab==='host'){const out=h('textarea',{readonly:true,placeholder:'ここに招待コードが表示されます',onclick:selAll});const ans=h('textarea',{placeholder:'相手から返された応答コードを貼り付け'});
         const setBtns=on=>[cp,lk,sh].forEach(b=>{if(b)b.disabled=!on;});
         const gen=h('button',{class:'btn pri',onclick:async()=>{gen.disabled=true;msg.textContent='招待コードを作成中…(数秒かかります)';try{stopQuick();const n=makeNet();const c=await n.hostCreate();out.value=c;msg.textContent='招待コードを相手に送ってください(有効10分・1回限り)。';setBtns(true);}catch(e){msg.textContent='エラー:'+e.message;}gen.disabled=false;}},'招待コードを発行');
@@ -875,7 +913,7 @@ function openConn(opt){if(!opt||opt.target)opt={};if(app.connModal){app.connModa
         box.append(h('div',{class:'field'},h('label',null,'1. 招待コードを貼り付け'),inv,h('div',{class:'row'},ps,gen)),h('div',{class:'field'},h('label',null,'2. 応答コードをホストへ返す'),out,h('div',{class:'codebtns'},cp,sh)),msg);
         if(opt.invite){inv.value=opt.invite;opt.invite=null;msg.textContent='招待リンクから招待コードを入力しました。応答コードを作成します…';setTimeout(()=>gen.click(),60);}}
     }
-    if(how==='manual')box.append(h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、(別ネットワークなら)両方でSTUNをON、または「リンクで接続」をお試しください。すべての回線での接続は保証されません。'));};
+    if(how==='manual')box.append(h('div',{class:'mut'},'つながらない場合:招待の作り直し、同じWi-Fiでの再試行、両方で「違うWi-Fi・スマホ回線の相手ともつなぐ」と「中継サーバー」をON、または「リンクで接続」をお試しください。すべての回線での接続は保証されません。'));};
   draw();app.connModal=ADB.modal(box);}
 // ---------- boot ----------
 app.render=render;
@@ -896,7 +934,11 @@ G.addEventListener('hashchange',joinFromHash);
 // Phones suspend a page that is in the background (e.g. while the invite link is being shared in another app): its pending connection dies.
 // When the page comes back and nobody has connected yet, the host publishes a fresh offer under the SAME link, and a guest joins again.
 document.addEventListener('visibilitychange',()=>{if(document.hidden||app.netState==='connected')return;
-  if(app.role==='host'&&app.quick&&app.mode==='online'){const room=app.quick.room;setTimeout(()=>{if(app.netState!=='connected'&&app.role==='host'&&app.quick)quickHost(null,room).then(()=>ADB.toast('接続を準備し直しました')).catch(()=>{});},600);}
+  if(app.role==='host'&&app.quick&&app.mode==='online'){const room=app.quick.room;setTimeout(async()=>{
+    if(app.netState==='connected'||app.role!=='host'||!app.quick||app.quick.room!==room)return;
+    const n=app.net;if(n&&n.used)return;                                      // an answer was already accepted: the direct / relay link is being made
+    try{const a=n&&await ADB.relay.latest(room,'A',0);if(a&&app.net===n&&!n.used){await n.hostAccept(a);ADB.toast('相手の参加を受け付けました。接続しています…');return;}}catch(e){/* the answer is for an older offer: publish a new one */}
+    if(app.netState!=='connected'&&app.role==='host'&&app.quick)quickHost(null,room).then(()=>ADB.toast('接続を準備し直しました')).catch(()=>{});},600);}
   else if(app.role==='guest'&&app.joinRoom&&app.mode==='online'){const room=app.joinRoom;setTimeout(()=>{if(app.netState!=='connected'&&app.role==='guest'&&app.joinRoom===room)quickJoin(room,()=>{}).then(()=>ADB.toast('もう一度、接続しています…')).catch(()=>{});},3500);}});
 if(relKind())setTimeout(()=>checkReleaseUpdate(false),3000);
 if(isWeb()){setTimeout(()=>checkUpdate(false),2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastUpdChk>10*60*1000)checkUpdate(false);});}

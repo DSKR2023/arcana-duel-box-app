@@ -5,6 +5,7 @@ U.reset=()=>{S={rev:-1,turn:-1,skill:null,step:0,p:{}};};   // forget a half-cho
 U.setup=(r,ed,on)=>h('div',null,
   ed?h('div',{class:'banner'},'はじめての人は、設定を変えずにそのまま「対戦開始」で大丈夫です。'):null,
   ADB.seg('片側の穴の数(多いほど長い試合)',[3,4,5,6,7,8,9,10],r.N,v=>on({N:v}),ed),
+  r.N>=9?h('div',{class:'mut'},'この盤面サイズでは、全体の5分制限はありません(それぞれの持ち時間だけで進みます)。'):null,
   ADB.seg('最初に各穴へ入れる石の数',[1,2,3,4,5,6],r.K,v=>on({K:v}),ed),
   ADB.tog('黒石(重石・2点)を入れる',r.black,v=>on({black:v}),ed),ADB.tog('赤石(爆弾・3点)を入れる',r.red,v=>on({red:v}),ed),ADB.tog('青石(複製・1点)を入れる',r.blue,v=>on({blue:v}),ed),
   ADB.tog('固有スキル',r.skills,v=>on({skills:v}),ed),

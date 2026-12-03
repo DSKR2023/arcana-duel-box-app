@@ -19,6 +19,7 @@ const pvAstral=()=>h('div',{style:{fontSize:'26px'}},h('span',{style:{color:'var
 const HINT='ミスの確率と、何手先まで読むかが変わります。';
 ADB.registerGame({id:'rune',name:'ルーン・ハーベスト',en:'RUNE HARVEST',desc:'魔石を巡らせ、ゴールに蓄える',genre:'board',control:'mouse',flavour:'turn',classic:true,glyph:'💎',color:'#6aa7ff',
   mod:ADB.rune,ui:ADB.ui.rune,howto:TXT.rune,preview:pvRune,levelHint:HINT,
+  noTimeCap:r=>+r.N>=9,   // the two biggest board sizes (9 and 10 pockets) have no 5-minute cap: they cannot be finished in time
   slides:[
     {glyph:'💎',head:'穴を選んで石を配る',cap:'自陣の穴を1つ選ぶと、その穴の石をぜんぶ手に取り、反時計回りに1個ずつ隣の穴へ配ります。相手のゴールは飛ばします。'},
     {glyph:'🔁',head:'ゴールで再行動',cap:'最後の1個が自分のゴールにちょうど入ると、もう一度動かせます。数を数えて、連続で動く手順を探しましょう。'},
@@ -26,6 +27,7 @@ ADB.registerGame({id:'rune',name:'ルーン・ハーベスト',en:'RUNE HARVEST'
     {glyph:'✨',head:'マナがたまったらスキル',cap:'ゴールに石が入るたびマナ+1。5たまると、キャラ固有のスキルで配る向きを変えたり、石を入れ替えたりできます。'}]});
 ADB.registerGame({id:'eclipse',name:'エクリプス・グリッド',en:'ECLIPSE GRID',desc:'魔導石を挟んで反転させる',genre:'board',control:'mouse',flavour:'turn',classic:true,glyph:'🌗',color:'#8f7bff',
   mod:ADB.eclipse,ui:ADB.ui.eclipse,howto:TXT.eclipse,preview:pvEclipse,levelHint:HINT,
+  noTimeCap:r=>+r.n>=11,  // 11x11 and 12x12 (the two biggest) have no 5-minute cap
   slides:[
     {glyph:'⚫',head:'置いて、挟んで、反転',cap:'空きマスに石を置き、相手の石を縦・横・斜めで挟むと、挟まれた石が自分の色にひっくり返ります。挟める場所にしか置けません。'},
     {glyph:'💣',head:'3つの特殊コマ',cap:'爆弾(3手後に隣の石を反転)、アンカー(反転されない)、ゴースト(相手の石に重ねて置け、次の自手番で消える)が各1個使えます。'},
@@ -42,6 +44,7 @@ ADB.registerGame({id:'fallen',name:'フォールン・コア',en:'FALLEN CORE',d
     {glyph:'⏱️',head:'マナとスキル、そして180秒',cap:'通電5セルごとにマナ+1。5たまったらEキーでスキル。時間切れは設定した基準で判定し、出現口が塞がれたら負けです。'}]});
 ADB.registerGame({id:'astral',name:'アストラル・クロス',en:'ASTRAL CROSS',desc:'寿命とラインの駆け引き',genre:'puzzle',control:'mouse',flavour:'turn',classic:true,glyph:'○×',color:'#ff7f9a',
   mod:ADB.astral,ui:ADB.ui.astral,howto:TXT.astral,preview:pvAstral,levelHint:HINT,hidden:false,
+  noTimeCap:r=>+r.n>=5,   // 5x5 and 6x6 (the two biggest) have no 5-minute cap
   normalizeRules:r=>{if(r.L>r.n)r.L=r.n;},
   cover:s=>!!(s.traps&&s.traps.length),
   slides:[
