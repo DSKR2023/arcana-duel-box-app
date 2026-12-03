@@ -10,9 +10,9 @@ U.setup=(r,ed,on)=>h('div',null,
   ADB.tog('固有スキル',r.skills,v=>on({skills:v}),ed),
   ADB.tog('ミラーボーナス(上下の穴の石数がそろうと得点)',r.bonus!==false,v=>on({bonus:v}),ed),
   ADB.tog('捕獲しても石は盤に残し、点数だけ加算する(対面3個以上で最大2点)',r.capkeep!==false,v=>on({capkeep:v}),ed),
-  ADB.tog('終局時、残った石を持ち主のゴールへ入れて得点にする',r.sweep!==false,v=>on({sweep:v}),ed),
+  ADB.tog('終局時、残った石を持ち主のゴールへ入れて得点にする(標準はOFF)',r.sweepEnd===true,v=>on({sweepEnd:v}),ed),
   h('div',{class:'gold'},`合計${r.N*2+2}穴 / 初期石${r.N*r.K*2}個(両陣)`));
-U.summary=r=>`片側${r.N}穴・初期${r.K}個 / 黒${r.black?'○':'×'}赤${r.red?'○':'×'}青${r.blue?'○':'×'} / スキル${r.skills?'ON':'OFF'} / ミラーボーナス${r.bonus!==false?'ON':'OFF'} / 残り石の回収${r.sweep!==false?'ON':'OFF'} / 捕獲${r.capkeep!==false?'は点数のみ(石は残る)':'で石を回収'}`;
+U.summary=r=>`片側${r.N}穴・初期${r.K}個 / 黒${r.black?'○':'×'}赤${r.red?'○':'×'}青${r.blue?'○':'×'} / スキル${r.skills?'ON':'OFF'} / ミラーボーナス${r.bonus!==false?'ON':'OFF'} / 残り石の回収${r.sweepEnd===true?'ON':'OFF'} / 捕獲${r.capkeep!==false?'は点数のみ(石は残る)':'で石を回収'}`;
 U.hud=(s,seat)=>{const b=s.bonus?s.bonus[seat]:0;return{mana:s.rules.skills?s.mana[seat]:null,lines:[`${R.score(s,seat)}点`+(b?`(ボーナス+${b})`:'')]};};
 // gems laid out on rings inside the dish so every stone stays visible
 const cluster=(str)=>{const n=Math.min(str.length,16),all=str.length;if(!n)return[];
@@ -21,7 +21,7 @@ const cluster=(str)=>{const n=Math.min(str.length,16),all=str.length;if(!n)retur
   if(n===1){pos.push([50,52]);sz=46;}else if(n<=7){ring(n,n<=3?17:24,-Math.PI/2+0.4);sz=n===2?42:n===3?38:n<=5?33:30;}
   else{const out=Math.min(n,9);ring(out,29,-Math.PI/2+0.2);ring(n-out,12,0.6);sz=n<=12?25:22;}
   return[...str.slice(0,n)].map((t,i)=>{const g=ADB.gem(t);g.style.cssText=`width:${sz}%;left:${pos[i][0]-sz/2}%;top:${pos[i][1]-sz/2+1}%;z-index:${i}`;return g;});};
-const SKH={chrono:['進める穴を選択(配布方向が逆になります)'],nox:['対面と交換する自陣の穴を選択','次に、進める穴を選択'],gear:['防壁を置く自陣の穴を選択','次に、進める穴を選択'],sion:['進める穴を選択','配布後に1石を取る穴を選択','移し先の自陣穴を選択']};
+const SKH={chrono:['進める穴を選択(配布方向が逆になります)'],nox:['対面と丸ごと入れ替える自陣の穴を選択(石は配られず、ゴールにも入りません。手番は終わります)'],gear:['防壁を置く自陣の穴を選択','次に、進める穴を選択'],sion:['進める穴を選択','配布後に1石を取る穴を選択','移し先の自陣穴を選択']};
 U.render=function(ctx){
   const s=ctx.s,vs=ctx.vs,A=ctx.act;
   if(S.rev!==s.rev||S.turn!==s.turn){S={rev:s.rev,turn:s.turn,skill:null,step:0,p:{}};}
@@ -35,12 +35,12 @@ U.render=function(ctx){
     if(!sk){send({t:'move',c});return;}
     const k=sk;
     if(k==='chrono'){send({t:'move',c,sk:{k}});}
-    else if(k==='nox'){if(S.step===0){S.p.x=c;S.step=1;ctx.refresh();}else send({t:'move',c,sk:{k,x:S.p.x}});}
+    else if(k==='nox'){send({t:'move',c,sk:{k,x:c}});}   // one click: this pocket and the facing pocket swap, whole. No sowing, nothing enters a goal, the turn passes.
     else if(k==='gear'){if(S.step===0){S.p.w=c;S.step=1;ctx.refresh();}else send({t:'move',c,sk:{k,w:S.p.w}});}
     else if(k==='sion'){if(S.step===0){S.p.c=c;S.step=1;ctx.refresh();}else if(S.step===1){S.p.from=c;S.step=2;ctx.refresh();}else send({t:'move',c:S.p.c,sk:{k,from:S.p.from,to:c}});}
   };
   const mk=(seat,i)=>{const c=R.cellOf(s,seat,i);const str=s.p[seat][i];
-    let ok=false;if(A===seat){if(!S.skill)ok=str.length>0;else{const st=S.step;ok=S.skill==='nox'||S.skill==='gear'?(st===0?true:str.length>0):S.skill==='sion'?(st===0?str.length>0:st===1?str.length>0:true):str.length>0;}}
+    let ok=false;if(A===seat){if(!S.skill)ok=str.length>0;else{const st=S.step;ok=S.skill==='nox'?(str.length>0||s.p[1-seat][N-1-i].length>0):S.skill==='gear'?(st===0?true:str.length>0):S.skill==='sion'?(st===0?str.length>0:st===1?str.length>0:c!==S.p.from):str.length>0;}}
     const fx=ctx.fx||{};
     const cls='pk'+(ok?' ok':'')+(s.wall&&s.wall.c===c?' wall':'')+(S.p.x===c||S.p.w===c||S.p.c===c||S.p.from===c?' sel':'')
       +(seat===vs?' mine':' theirs')+(fx.pulse&&fx.pulse.includes(c)?' pulse':'')+(fx.flash&&fx.flash.includes(c)?' fl-'+fx.kind:'')+(fx.boom===c?' boom':'');
@@ -97,6 +97,6 @@ U.guide=function(){
     h('div',{class:'mut'},'・捕獲ボーナス:最後の1個が、自陣の「空だった穴」に止まり、対面(上下)の穴に3個以上あると、2つの穴の点数の合計が得点に加算されます(1回で最大2点)。石は盤上に残り、マナにはなりません。1回で勝負が決まらないようにしています(設定で、石をゴールへ回収する従来の捕獲にもできます)。'),
     h('div',{class:'mut'},'・ミラーボーナス:最後の1個が自陣の穴に止まり、対面の穴と石数が同じ(4個以上)なら、上下2つの穴の点数の合計が得点に加算されます(1回で最大6点。石は盤上に残り、マナにはなりません)。捕獲とは別の仕組みです。'),
     h('div',{class:'mut'},'・マナ:ゴールに石が入るたびに+1(最大5)。5でスキルが使えます。'),
-    h('div',{class:'mut'},'・終局:どちらかの側の穴がすべて空になったら終わりです。残った石は、それぞれの側の持ち主のゴールに入って得点になります(設定で、残った石を得点にしない形にもできます)。')));
+    h('div',{class:'mut'},'・終局:どちらかの側の穴がすべて空になったら終わりです。盤上に残った石は回収せず、得点にも数えません(ゴールの石とボーナスだけで勝敗が決まります。カスタム設定で、残った石を持ち主のゴールへ入れる形にもできます)。')));
   return m;};
 })(window);

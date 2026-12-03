@@ -2,7 +2,7 @@
 (function(G){
 const ADB=G.ADB; const PTS={w:1,k:2,r:3,u:1};
 const R=ADB.rune={};
-R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true,sweep:true,capkeep:true});
+R.defaults=()=>({N:6,K:3,black:true,red:true,blue:true,skills:true,bonus:true,sweepEnd:false,capkeep:true});
 // "mirror bonus": the last stone stops in one of MY pockets and the pocket facing it (upper/lower) holds the same number of
 // (the capture above uses the same cap) stones (>= BONUS_MIN = 4, and it is not a capture/heavy/bomb move) -> the combined point value of both pockets is added to my score.
 // The stones stay on the board. Bonus points are NOT stones in the goal: they never give mana, so they can't power a skill.
@@ -13,8 +13,10 @@ R.bonusOn=s=>s.rules.bonus!==false;
 // (same cap as the mirror bonus, no mana), so one capture can no longer decide the whole game. capkeep=false restores the old rule (stones go to the goal).
 R.capKeep=s=>s.rules.capkeep!==false;
 R.cap={min:3,max:2};   // capture bonus: the facing pocket needs at least `min` stones; at most `max` points per capture (balance: see README)
-// "sweep": when the game ends, the stones still on a side go into that side owner's goal and count as points (standard mancala).
-R.sweepOn=s=>s.rules.sweep!==false;
+// "sweepEnd" (OFF unless a custom game turns it on): when the game ends, the stones still on a side go into that side owner's goal and count as points.
+// The player asked for the stones left on the board to NOT be scored (only the goals + bonus points count), so the default is OFF.
+// New key on purpose: the old key "sweep" was ON by default and may still be stored in saved rules, and must not switch this back on.
+R.sweepOn=s=>s.rules.sweepEnd===true;
 const cnt=s=>s.length;
 R.init=function(rules,seed,first,chars){
   const N=rules.N,K=rules.K,s={g:'rune',rules,N,K,rs:seed|0,turn:first,rev:0,over:false,winner:null,chars,
@@ -56,14 +58,12 @@ R.check=function(s,a){
   const seat=s.turn;if(!ownPocket(s,seat,a.c))return'own';
   const sk=a.sk;if(sk){
     if(!s.rules.skills||s.mana[seat]<5)return'mana';
-    if(sk.k==='nox'){ if(!ownPocket(s,seat,sk.x))return'nox'; }
+    // Nox "等価交換": the WHOLE move is the swap of one of my pockets with the pocket facing it. Nothing is sown, nothing enters a goal, the turn passes.
+    if(sk.k==='nox'){ if(!ownPocket(s,seat,sk.x)||a.c!==sk.x)return'nox'; if(!get(s,sk.x).length&&!get(s,R.opp(s,sk.x)).length)return'nox'; return null; }
     if(sk.k==='gear'){ if(!ownPocket(s,seat,sk.w))return'gear'; }
-    if(sk.k==='sion'){ if(!ownPocket(s,seat,sk.to)||!ownPocket(s,seat,sk.from))return'sion'; }
+    if(sk.k==='sion'){ if(!ownPocket(s,seat,sk.to)||!ownPocket(s,seat,sk.from)||sk.to===sk.from)return'sion'; }
   }
-  // pocket must be non-empty after nox swap
-  let tmp=get(s,a.c);
-  if(sk&&sk.k==='nox'){ if(a.c===sk.x)tmp=get(s,R.opp(s,sk.x)); else if(a.c===R.opp(s,sk.x))return'nox2'; }
-  if(!tmp.length)return'empty';return null;
+  if(!get(s,a.c).length)return'empty';return null;
 };
 // rec (optional array) records the board after every single stone (for the one-by-one animation). The AI calls apply without it (no cost).
 // structural copy for the CPU search only (same result as ADB.clone, ~10x faster; `fast` = the move already came from R.legal, so it is not re-validated)
@@ -74,7 +74,9 @@ function core(s0,a,rec,fast){
   const o=1-seat;let rev=false;const sk=a.sk;
   if(sk){s.mana[seat]=0;ev.push({e:'skill',seat,k:sk.k});
     if(sk.k==='chrono')rev=true;
-    if(sk.k==='nox'){const x=sk.x,y=R.opp(s,x);const t=get(s,x);set(s,x,get(s,y));set(s,y,t);}
+    if(sk.k==='nox'){   // 等価交換: swap my pocket with the facing pocket, whole. That is the entire move: no sowing, no goal, the turn passes.
+      const x=sk.x,y=R.opp(s,x),mine=get(s,x),theirs=get(s,y);set(s,x,theirs);set(s,y,mine);
+      ev.push({e:'swap',seat,x,y,a:mine.length,b:theirs.length});s.last={seat,c:x};return finish(s,ev,false,seat,o);}
     if(sk.k==='gear'){s.wall={c:sk.w,seat:o};}
   }
   const wall=(s.wall&&s.wall.seat===o&&false)?null:null;
@@ -132,9 +134,12 @@ function core(s0,a,rec,fast){
     if(f.length&&sk.from!==a.c){set(s,sk.from,f.slice(0,-1));set(s,sk.to,get(s,sk.to)+f.slice(-1));ev.push({e:'sion'});}
   }
   s.last={seat,c:a.c};
-  // end check
+  return finish(s,ev,extra,seat,o);
+}
+// end check + turn hand-over (shared by a normal move and the Nox swap)
+function finish(s,ev,extra,seat,o){
   if(R.pocketsEmpty(s,0)||R.pocketsEmpty(s,1)){
-    // stones still left in the pockets are NOT collected and NOT scored: only the goals count
+    // stones still left in the pockets are NOT collected and NOT scored (unless the custom rule "sweepEnd" is on): only the goals + bonus points count
     if(R.sweepOn(s)){const sw=[0,0],cnt=[0,0];
       for(const sd of[0,1]){const left=s.p[sd].join('');for(const t of left)sw[sd]+=PTS[t];cnt[sd]=left.length;s.goal[sd]+=left;s.p[sd]=s.p[sd].map(()=>'');}
       if(!s.swept)s.swept=[0,0];s.swept[0]+=sw[0];s.swept[1]+=sw[1];if(sw[0]||sw[1])ev.push({e:'sweep',pts:sw,n:cnt});
@@ -158,21 +163,25 @@ R.legal=function(s,withSkills){
   if(withSkills&&s.rules.skills&&s.mana[seat]>=5){
     const base=[...out];const k=s.chars[seat];
     if(k==='chrono')base.forEach(a=>out.push({t:'move',c:a.c,sk:{k}}));
-    if(k==='nox')for(let x=0;x<s.N;x++){const cx=R.cellOf(s,seat,x);base.forEach(a=>{if(R.check(s,{t:'move',c:a.c,sk:{k,x:cx}})===null)out.push({t:'move',c:a.c,sk:{k,x:cx}});});
-      for(let x2=0;x2<s.N;x2++){const cx2=R.cellOf(s,seat,x2);if(get(s,R.opp(s,cx2)).length&&!get(s,cx2).length)out.push({t:'move',c:R.opp(s,cx2)>=0?cx2:cx2,sk:{k,x:cx2}});}}
+    if(k==='nox')for(let x=0;x<s.N;x++){const cx=R.cellOf(s,seat,x);out.push({t:'move',c:cx,sk:{k,x:cx}});}   // the swap is the whole move (R.check drops the useless ones)
     if(k==='gear')for(let w=0;w<s.N;w++)base.forEach(a=>out.push({t:'move',c:a.c,sk:{k,w:R.cellOf(s,seat,w)}}));
     if(k==='sion')base.forEach(a=>{for(let f=0;f<s.N;f++)for(let t=0;t<s.N;t++){if(f===t)continue;if(Math.random()<0.25)out.push({t:'move',c:a.c,sk:{k,from:R.cellOf(s,seat,f),to:R.cellOf(s,seat,t)}});}});
   }
   return out.filter(a=>R.check(s,a)===null);
 };
+// value of a stone left on a side when leftover stones are NOT scored (the standard rule). Depends on how deep the CPU reads (simulation, 20-30 games each):
+//   deep levels (Lv.6+, depth 3+): 0.08 made Lv.9/10 lose to Lv.7 (7-12, 6-13); 1.0 fixes it (Lv10 v Lv7 27-2, Lv9 v Lv7 25-4)
+//   shallow levels (Lv.1-5, depth 1): 1.0 made Lv.5 no better than Lv.2 (14-16); 0.08 keeps the order (Lv5 v Lv2 19-1, Lv7 v Lv5 17-3)
+R.W_SIDE0=1.0;R.W_SIDE0_LOW=0.08;R._ws=R.W_SIDE0_LOW;
 R.W_SIDE=1.0;   // value of a stone left on a side (with the "sweep" rule it ends up in that side owner's goal): 0.3 made deeper searches PLAY WORSE (Lv.10 lost to Lv.7); 1.0 makes the ladder monotonic (simulation, 20 games each)
 R.eval=function(s,me){
   const d=R.score(s,me)-R.score(s,1-me);
   let side=0;for(const t of s.p[me].join(''))side+=PTS[t];for(const t of s.p[1-me].join(''))side-=PTS[t];
-  return d*3+side*(R.sweepOn(s)?(R.W_SIDE==null?0.3:R.W_SIDE):0.08)+(s.mana[me]-s.mana[1-me])*0.3;   // with the sweep rule the stones on my side are (mostly) my points
+  return d*3+side*(R.sweepOn(s)?(R.W_SIDE==null?0.3:R.W_SIDE):R._ws)+(s.mana[me]-s.mana[1-me])*0.3;   // with the sweep rule the stones on my side are (mostly) my points
 };
 R.ai=function(s,d){
   const lv=ADB.lv(d),me=s.turn;
+  R._ws=lv>=6?R.W_SIDE0:R.W_SIDE0_LOW;   // side-stone weight for this search (see R.W_SIDE0)
   const pRand=[.8,.55,.35,.18,.05,.04,0,0,0,0][lv-1],noise=[3.5,2.5,1.8,1,.3,1.2,0,0,0,0][lv-1];
   const plain=R.legal(s,false);
   if(Math.random()<pRand)return plain[Math.floor(Math.random()*plain.length)];

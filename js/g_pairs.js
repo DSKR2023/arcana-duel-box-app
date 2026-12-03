@@ -233,7 +233,7 @@ ADB.registerGame({
   enabled:true,implemented:true,isNew:true,glyph:'🃏',color:'#e8c978',
   hidden:true,thinkMs:true,
   mod:M,
-  rules:[{k:'size',label:'カード枚数',type:'seg',options:[[20,'4×5(20枚・10組)'],[24,'4×6(24枚・12組)']],def:20},{k:'skills',label:'固有スキル',type:'tog',def:true}],
+  rules:[{k:'size',label:'カード枚数',type:'seg',options:[[20,'4×5(20枚・9組+罠1組)'],[24,'4×6(24枚・11組+罠1組)']],def:20},{k:'skills',label:'固有スキル',type:'tog',def:true}],
   normalizeRules:r=>{r.size=r.size===24?24:20;return r;},
   levelHint:'CPUの記憶力が変わります(初級=35%・中級=70%・上級=95%を覚え、上級はシャッフルでの移動も追跡)。',
   howto:[

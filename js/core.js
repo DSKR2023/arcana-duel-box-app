@@ -3,8 +3,8 @@
 const ADB = G.ADB = G.ADB || {};
 // Shown on the title screen and exchanged when two players connect (PC <-> phone must run the same version).
 // These two lines (and sw.js VERSION, package.json, version.json) are written by tools/version.js: do not edit them by hand.
-ADB.VERSION = '0.0.014';
-ADB.BUILD = 14;
+ADB.VERSION = '0.0.015';
+ADB.BUILD = 15;
 // Public address of the published Web version (used to make invite links when the game runs as the exe / a local file).
 // Change it here (and tools/site_config.json) if the site moves.
 ADB.SITE = 'https://arcana-duel-box.vercel.app/play/';
@@ -19,7 +19,7 @@ ADB.CHARS = {
   chrono:{bio:'時間操作を得意とする、冷静な魔導士。計算が崩れると少し焦ってしまう。',id:'chrono',name:'クロノ',role:'時間魔導士',age:19,h:176,color:'#6aa7ff',line:'次の一手で、時間を取り戻す。',
     skills:{rune:['逆行の針','その手の配布方向を反転'],eclipse:['時間巻き戻し','相手の直前の通常石を1つ消す'],fallen:['リワインド・リンク','固定済み導線1つを90°回転'],astral:['クロノス・ディレイ','自分の寿命を2手延長し相手の最古を消す']}},
   nox:{bio:'軽口と心理戦が得意な怪盗。でも、勝負の約束は必ず守る。',id:'nox',name:'ノクス',role:'怪盗',age:20,h:180,color:'#b77bff',line:'いい手だね。じゃあ、いただこうか。',
-    skills:{rune:['等価交換','自陣1穴と対面の全石を交換'],eclipse:['ファントム奪取','相手の通常石1つを自色へ'],fallen:['ファントム・スワップ','双方のNEXT先頭を交換'],astral:['トリック・スワップ','自分と相手の記号の位置を交換']}},
+    skills:{rune:['等価交換','自陣1穴と対面の全石を丸ごと入れ替える(配らず、ゴールにも入らない。手番は終わる)'],eclipse:['ファントム奪取','相手の通常石1つを自色へ'],fallen:['ファントム・スワップ','双方のNEXT先頭を交換'],astral:['トリック・スワップ','自分と相手の記号の位置を交換']}},
   gear:{bio:'好奇心いっぱいの若き建築家。思いついたらすぐ行動、組み替えが得意。',id:'gear',name:'ギア',role:'建築家',age:17,h:158,color:'#ffb04a',line:'ここを組み替えれば、まだいける！',
     skills:{rune:['防壁の設置','次の相手ターン、指定の自陣穴に入れない'],eclipse:['通行止め構築','開始時、ランダムな壁2マス'],fallen:['ユニバーサル・ハブ','次の落下タイルを万能ハブに'],astral:['フィールド・ロック','空きマス2つを3手の間ロック']}},
   sion:{bio:'物静かな軍師。盤面を見渡し、一歩ずらして勝機を作る。',id:'sion',name:'シオン',role:'軍師',age:18,h:170,color:'#4fd1a5',line:'一歩ずらすだけで、勝機は生まれる。',

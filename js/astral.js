@@ -140,7 +140,8 @@ A.apply=function(s0,a){
   return{s,ev,confirmed};
 };
 A.view=function(s,seat){const t=ADB.clone(s);t.traps=t.traps.filter(x=>x.o===seat);return t;};
-A.byTime=()=>-1;
+// 5-minute cap: the side that is closer to a winning line is ahead (more own symbols on the board, then the best open line); level -> draw
+A.byTime=s=>{const sc=sd=>{let n=0;for(const c of s.c)if(c&&c.o===sd&&c.k==='n')n++;return n*10+potential(s,sd);};const a=sc(0),b=sc(1);return a===b?-1:a>b?0:1;};
 A.forfeit=(s,seat)=>{const t=ADB.clone(s);t.over=true;t.winner=1-seat;return t;};
 // ---- AI ----
 function potential(s,me){
@@ -215,7 +216,7 @@ A.ai=function(s0,d){
     return pl.length?pl[0|Math.random()*pl.length]:cand[0];}
   // strong levels: read deeper, and also read the SPECIAL moves (anchor / push / phantom) of both sides for the first two plies,
   // so a trick that only works with a special move is seen coming (before, only plain placements were read)
-  const depth=[1,1,1,1,1,2,3,4,6,8][lv-1],lim=lv>=10?2600:lv>=9?1700:800;
+  const depth=[1,1,1,1,1,2,3,4,6,8][lv-1],lim=lv>=10?1500:lv>=9?1300:800;
   let deadline=Infinity;
   const sc=(st,dd,al,be,ply)=>{
     if(st.over)return st.winner===me?1e5+dd:st.winner===-1?0:-1e5-dd;

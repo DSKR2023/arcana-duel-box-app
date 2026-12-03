@@ -204,7 +204,7 @@ function strongAI(s,lv){
   for(let i=0;i<N;i++)if(s.k[i]==='b'||s.k[i]==='g')return null;
   const B=mkBoard(s);const root=genMoves(B,me);if(!root.length)return null;
   let empt=0;for(let i=0;i<N;i++)if(B.o[i]===-1)empt++;
-  const lim=(lv>=10?2600:lv>=9?1600:lv>=8?1000:650)*ADB.AI_SCALE,maxD=lv>=10?14:lv>=9?11:lv>=8?9:7,endAt=lv>=10?14:lv>=9?12:lv>=8?10:8;
+  const lim=(lv>=10?2600:lv>=9?1600:lv>=8?1000:650)*ADB.AI_SCALE   /* measured (24 games each): cutting Lv.10 to 1500 ms made it LOSE to Lv.9 (9-15); 2600 ms keeps Lv10 > Lv9 (14-9). The CPU caption says "考えています…" meanwhile. */,maxD=lv>=10?14:lv>=9?11:lv>=8?9:7,endAt=lv>=10?14:lv>=9?12:lv>=8?10:8;
   const t0=Date.now();let best=root[0],scores=new Map(root.map(p=>[p,0]));let order=root.slice();
   // 1. iterative deepening (about 45% of the time when an exact finish is still to come)
   DL=t0+lim*(empt<=endAt+2?0.45:1);NODES=0;FSP=0;

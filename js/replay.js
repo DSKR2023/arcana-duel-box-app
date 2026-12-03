@@ -8,7 +8,8 @@ RP.describe=function(g,prev,a,r,seat){
   const gd=ADB.GAMES[g];if(gd&&gd.describe)return gd.describe(prev,a,r,seat)||'';   // newer games supply their own (registerGame({describe}))
   const ev=r.ev||[],s=r.s;let t='';
   if(g==='rune'){const N=prev.N,i=seat===0?a.c:a.c-(N+1),R=ADB.rune;
-    t=`穴${i+1}の${ev.filter(e=>e.e==='drop').length}個を配布`;
+    const swp=ev.find(e=>e.e==='swap');
+    t=swp?`穴${i+1}の${swp.a}個と対面の${swp.b}個を丸ごと入れ替え(配布なし・ゴールには入りません)`:`穴${i+1}の${ev.filter(e=>e.e==='drop').length}個を配布`;
     if(a.sk)t=`【${ADB.CHARS[prev.chars[seat]].skills.rune[0]}】`+t;
     for(const e of ev){if(e.e==='extra')t+=' → ゴールに入り再行動';else if(e.e==='capture')t+=` → 自陣の空穴に止まり${e.n}個を捕獲`;else if(e.e==='heavy')t+=' → 黒石を対面へ移動';else if(e.e==='bonus')t+=e.kind==='cap'?` → 空の穴に止まり、対面(${e.n}個)を捕獲ボーナス +${e.pts}点(石は残る)`:` → ミラーボーナス!上下の穴が${e.n}個でそろい +${e.pts}点`;
       else if(e.e==='bomb')t+=` → 赤石が相手穴で爆発、${e.n}個を消去`;else if(e.e==='sion')t+=' → 1石を自陣へ移動';else if(e.e==='sweep')t+=` → 残った石を持ち主のゴールへ(P1 +${e.pts[0]}点・P2 +${e.pts[1]}点)`;else if(e.e==='end')t+=(R.sweepOn(prev)?' → 終局':' → 終局(盤上に残った石は得点に数えない)');}

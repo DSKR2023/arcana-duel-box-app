@@ -6,6 +6,21 @@ const GD=id=>ADB.GAMES[id]||{};                         // game definition
 const isRT=g=>GD(g).flavour==='rt';                     // real-time game (runs inside app.fc)
 const stOf=(r,g)=>r.stats[g]||(r.stats[g]={w:[0,0],d:0});
 const newStats=()=>{const o={};ADB.ALL_GAME_IDS.forEach(g=>{o[g]={w:[0,0],d:0};});return o;};
+// ---- 通算戦績 is kept in this browser until the player presses "勝敗をリセット" ----
+// Tiny on purpose: only [wins P1, wins P2, draws] for the games that were played (no replays, no move lists), saved once per finished match.
+// Scopes: "npc" (vs the CPU) and "local" (two players on one device). Story matches and online matches are not carried over (the opponent is different every time).
+const STATKEY='stats';
+const statScope=()=>app.story?null:(app.mode==='npc'||app.mode==='local')?app.mode:null;
+const cleanN=x=>Math.max(0,Math.min(99999,x|0));
+function loadStats(scope){const o=newStats();if(!scope)return o;
+  const j=store.get(STATKEY,null),t=j&&typeof j==='object'?j[scope]:null;
+  if(t&&typeof t==='object')for(const g of ADB.ALL_GAME_IDS){const a=t[g];if(Array.isArray(a))o[g]={w:[cleanN(a[0]),cleanN(a[1])],d:cleanN(a[2])};}
+  return o;}
+function saveStats(){const sc=statScope(),r=app.room;if(!sc||!r)return;
+  const j=store.get(STATKEY,null),all=j&&typeof j==='object'?j:{},t={};
+  for(const g in r.stats){const s=r.stats[g];if(s&&(s.w[0]||s.w[1]||s.d))t[g]=[s.w[0],s.w[1],s.d];}
+  if(Object.keys(t).length)all[sc]=t;else delete all[sc];
+  store.set(STATKEY,all);}
 const UI=()=>ADB.ui;
 const DIFF=[{v:'easy',t:'易'},{v:'normal',t:'普通'},{v:'hard',t:'難'}];
 const app=G.__adb=window.__adb={screen:'title',mode:null,role:null,net:null,netState:'none',room:null,match:null,fc:null,fcEl:null,skillFlash:[0,0],coverFor:-1,graceT:null,connModal:null,hist:[]};
@@ -155,7 +170,7 @@ SCREENS.howto=()=>{let tab=ADB.GAME_IDS[0];const body=h('div');
   return h('div',{class:'col'},h('div',{class:'topbar'},back(()=>go('title')),h('h2',null,'遊び方')),
     h('div',{class:'lumi'},ADB.portrait('lumi','explain'),h('div',{class:'bubble'},`ようこそ! ${ADB.GAME_IDS.length}つのミニゲームを、CPU・オンライン・ローカルで遊べます。ルールを選んで確認してくださいね。`)),body);};
 function startMode(m){app.mode=m;app.role=null;if(m==='online'){closeNet();app.role='host';}
-  app.room=newRoom();const r=app.room;
+  app.room=newRoom();const r=app.room;r.stats=loadStats(m==='npc'||m==='local'?m:null);   // the saved win/loss record comes back
   if(m==='npc'){r.players[1]={id:ADB.uid(),name:'CPU',char:'gear',ready:true,ctl:'npc'};}
   else if(m==='local'){r.players[0].name=myName();r.players[1]={id:ADB.uid(),name:'Player 2',char:'nox',ready:true,ctl:'local'};}
   else{r.players[1]={id:ADB.uid(),name:'(未接続)',char:'nox',ready:false,ctl:'remote'};}
@@ -238,8 +253,8 @@ SCREENS.lobby=()=>{const r=app.room,online=isOnline(),guest=online&&app.role==='
     h('div',{class:'card'},h('b',null,'通算戦績'),h('div',{class:'mut'},`${r.players[0].name} ${total[0]}勝 / ${r.players[1].name} ${total[1]}勝 / 引き分け ${total[2]}`),
       h('button',{class:'btn sm',style:{marginTop:'6px'},disabled:guest,onclick:resetStats},'勝敗をリセット(ホストのみ)')),
     h('div',{style:{height:'90px'}}));};
-function resetStats(){const m=ADB.modal(h('div',{class:'col'},h('h3',null,'通算戦績をリセットしますか?'),h('div',{class:'mut'},'すべての種目の勝敗が0に戻ります。接続・名前・設定は維持されます。'),
-  h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{ADB.ALL_GAME_IDS.forEach(g=>app.room.stats[g]={w:[0,0],d:0});m.remove();pushRoom();ADB.toast('戦績をリセットしました');}},'リセットする'),h('button',{class:'btn',onclick:()=>m.remove()},'キャンセル'))));}
+function resetStats(){const m=ADB.modal(h('div',{class:'col'},h('h3',null,'通算戦績をリセットしますか?'),h('div',{class:'mut'},'すべての種目の勝敗が0に戻ります(保存されている記録も消えます)。接続・名前・設定・レベル・実績は維持されます。'),
+  h('div',{class:'row'},h('button',{class:'btn pri',onclick:()=>{ADB.ALL_GAME_IDS.forEach(g=>app.room.stats[g]={w:[0,0],d:0});saveStats();m.remove();pushRoom();ADB.toast('戦績をリセットしました');}},'リセットする'),h('button',{class:'btn',onclick:()=>m.remove()},'キャンセル'))));}
 function hostSetGame(g,rand){if(ADB.voice)ADB.voice.stop();const r=app.room;if(!ADB.meta.isOpen(g)){ADB.toast('このゲームは、'+ADB.meta.lockHint(g));return;}r.gameId=g;r.rules=ADB.defaultRules(g);app.lobbySel=g;r.phase='setup';resetReady();ADB.snd.play('click');if(rand)ADB.toast('抽選結果:'+gname(g));app.screen='setup';pushRoom();}
 const charPicker=(sel,on,ed)=>h('div',{class:'charpick'},ADB.CHAR_IDS.map(c=>h('div',{class:'charcard'+(sel===c?' sel':''),role:'button',tabindex:ed?'0':'-1','aria-pressed':sel===c,onclick:()=>{if(ed)on(c);},style:{opacity:ed?1:.7}},
   h('img',{src:ADB.img(c,'normal'),alt:'',style:{width:'100%',height:'96px',objectFit:'cover',objectPosition:'50% 6%',display:'block'}}),h('div',null,ADB.CHARS[c].name))));
@@ -356,6 +371,7 @@ function storyResult(){const S=app.story,r=app.room,res=r.result,w=res.winner;
 // who moves first is decided by rock-paper-scissors (the winner chooses) or by choosing directly (js/first.js); Fallen is real-time: random
 function firstOpts(){const r=app.room;return{mode:app.mode,online:isOnline(),role:app.role,names:r.players.map(p=>p.name),cpuName:'CPU',send:m=>{if(app.net)app.net.send(m);}};}
 function startSeries(){const r=app.room;
+  if(isOnline()&&app.verWarn&&isRT(r.gameId)){ADB.snd.play('err');ADB.toast('相手とバージョンが違うため、リアルタイムのゲームは始められません。どちらも最新版にしてください');return;}   // both sides simulate real-time games: different versions drift apart
   const go=first=>{if(app.room!==r)return;r.series={wins:[0,0],draws:0,played:0,first};r.result=null;r.gameNo=0;ADB.snd.play('click');startGame();};
   if(isRT(r.gameId)){go(Math.random()<.5?0:1);return;}
   ADB.first.decide(firstOpts(),go);}
@@ -387,6 +403,7 @@ function noteEvents(ev){const g=app.room&&app.room.gameId,N=app.match&&app.match
       if(e.e==='drop'){if(e.c===N||e.c===2*N+1)S.play('goal',0,di*.075);else S.play('drop',di,di*.075);di++;}
       else if(e.e==='extra')S.play('extra',0,di*.075+.1);else if(e.e==='capture')S.play('capture',0,di*.075+.1);
       else if(e.e==='heavy')S.play('heavy',0,di*.075+.05);else if(e.e==='bomb')S.play('boom',0,di*.075+.05);else if(e.e==='sion')S.play('swap');
+      else if(e.e==='swap'){S.play('swap');ADB.toast(`${whoIs(e.seat)}の等価交換! 自陣の穴と対面の石を丸ごと入れ替えました(${e.a}個 ⇄ ${e.b}個)`);}
       else if(e.e==='bonus'){S.play('mana',0,di*.075+.2);ADB.toast(e.kind==='cap'?`捕獲ボーナス! 空の穴に止まって +${e.pts}点(石は残ります)`:`ミラーボーナス! 上下の穴がそろって +${e.pts}点`);}}
     else if(g==='eclipse'){
       if(e.e==='place'){S.play(e.sp?'special':'place',{hi:e.seat===1});(e.flips||[]).slice(0,8).forEach((_,i)=>S.play('flip',i,.12+i*.07));}
@@ -455,6 +472,7 @@ setInterval(matchTick,250);
 // ---------- end of game ----------
 function endGame(res){const r=app.room;if(r.phase==='result')return;const g=r.gameId,st=stOf(r,g);
   if(res.winner===-1)st.d++;else st.w[res.winner]++;
+  saveStats();
   const s=r.series;s.played++;if(res.winner===-1)s.draws++;else s.wins[res.winner]++;const need=(r.bo+1)/2;
   const final=s.wins[0]>=need||s.wins[1]>=need||s.played>=r.bo;let sw=-1;if(final)sw=s.wins[0]===s.wins[1]?-1:s.wins[0]>s.wins[1]?0:1;
   r.result={...res,final,seriesWinner:sw,wins:s.wins.slice(),draws:s.draws,played:s.played,bo:r.bo};
